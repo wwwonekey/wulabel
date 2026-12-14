@@ -10,6 +10,7 @@ import {
   EditOutlined,
   ExpandOutlined,
   FastForwardOutlined,
+  GatewayOutlined,
   HighlightOutlined,
   LeftOutlined,
   LoadingOutlined,
@@ -41,6 +42,7 @@ import {
   PredResult,
   PredTag,
   ProjectInfo,
+  RefExample,
   RunInfo,
   SamResult,
   ShareEvent,
@@ -71,9 +73,18 @@ const SOLO_FILTERS = [
   { label: t("已标注"), value: "done" },
   { label: t("已跳过"), value: "skipped" },
 ];
-const SOURCE_TEXT: Record<string, string> = { manual: t("手工"), model: t("模型"), sam: "SAM", ai: t("巡瞳"), text: t("文本"), interp: t("插值"), track: t("跟踪") };
-/** 预标注的来源（模型、文本提示、巡瞳 AI）：只有这些时图还算未标注，等人确认 */
-const isPreSrc = (s: string) => s === "model" || s === "text" || s === "ai";
+const SOURCE_TEXT: Record<string, string> = {
+  manual: t("手工"),
+  model: t("模型"),
+  sam: "SAM",
+  ai: t("巡瞳"),
+  text: t("文本"),
+  ref: t("参考图"),
+  interp: t("插值"),
+  track: t("跟踪"),
+};
+/** 预标注的来源（模型、文本提示、参考图提示、巡瞳 AI）：只有这些时图还算未标注，等人确认 */
+const isPreSrc = (s: string) => s === "model" || s === "text" || s === "ref" || s === "ai";
 const HISTORY_MAX = 200;
 // 底部缩略图条高度（像素）
 const STRIP_H_DEFAULT = 86;
@@ -185,7 +196,11 @@ const r2 = (v: number) => Math.round(v * 100) / 100;
 
 type SaveState = "saved" | "dirty" | "saving" | "error";
 type Snap = { boxes: Box[]; polys: Poly[]; poses: Pose[]; tags: ClsTag[] };
-type AiSrc = "model" | "text" | "ai";
+type AiSrc = "model" | "text" | "ref" | "ai";
+/** 参考图提示的一个示例（框在哪张图上、什么类别） */
+type RefEx = RectXYWH & { key: string; imageId: number; labelId: number };
+/** 一次最多用多少个示例（和后端一致） */
+const MAX_REFS = 32;
 
 export default function Annotate({ project }: { project: ProjectInfo }) {
   const { message, modal } = App.useApp();
@@ -1101,9 +1116,9 @@ export default function Annotate({ project }: { project: ProjectInfo }) {
 
   // ---------- AI 辅助（我的模型 / 文本提示 / 巡瞳 AI）----------
 
-  // 文本提示模型的分数普遍比训练出的模型低，单独记一个置信度（默认 0.2）
-  const confKey = (src: AiSrc) => (src === "text" ? "textConf" : "prelabelConf");
-  const confDefault = (src: AiSrc) => (src === "text" ? "0.2" : "0.4");
+  // 文本提示模型的分数普遍比训练出的模型低，单独记一个置信度（默认 0.2）；参考图提示的分数又是另一个范围，也单独记
+  const confKey = (src: AiSrc) => (src === "text" ? "textConf" : src === "ref" ? "refConf" : "prelabelConf");
+  const confDefault = (src: AiSrc) => (src === "text" ? "0.2" : src === "ref" ? "0.5" : "0.4");
   const [models, setModels] = useState<RunInfo[]>([]);
   const [modelId, setModelId] = useState<number | null>(null);
   const [aiSrc, setAiSrc] = useState<AiSrc>(() => {
@@ -1163,6 +1178,51 @@ export default function Annotate({ project }: { project: ProjectInfo }) {
     setConf(Number(prefs.get(confKey(v), confDefault(v))));
   };
 
+  // ---------- 参考图提示：框几个示例，找同类 ----------
+
+  // 示例按项目记在本机，换图、切页面后还在（批量预标注要用）
+  const refPrefKey = `refExamples.${project.path}`;
+  const [refs, setRefsState] = useState<RefEx[]>(() => {
+    try {
+      const v = JSON.parse(prefs.get(refPrefKey, "[]"));
+      return Array.isArray(v) ? v : [];
+    } catch {
+      return [];
+    }
+  });
+  const setRefs = (v: RefEx[]) => {
+    setRefsState(v);
+    prefs.set(refPrefKey, JSON.stringify(v));
+  };
+  // 类别删掉了的示例不再用
+  const liveRefs = refs.filter((r) => labels.some((l) => l.id === r.labelId));
+  const refExamples = (): RefExample[] => liveRefs.map((r) => ({ imageId: r.imageId, labelId: r.labelId, box: [r.x, r.y, r.w, r.h] }));
+
+  const onRefBox = (r: RectXYWH) => {
+    const m = metaRef.current;
+    if (!m || needLabel()) return;
+    if (liveRefs.length >= MAX_REFS) {
+      message.info(t("示例最多 {n} 个，先删掉几个再加", { n: MAX_REFS }));
+      return;
+    }
+    const ex: RefEx = { key: newKey(), imageId: m.id, labelId: curLabel as number, ...r };
+    setRefs([...liveRefs, ex]);
+    if (liveRefs.length === 0) message.success(t("已添加示例。按 P 在本图找同类；可以再框几个，要找别的类别先切换类别再框"));
+  };
+
+  const removeRef = (key: string) => setRefs(liveRefs.filter((r) => r.key !== key));
+
+  /** 进入「框选示例」：AI 辅助切到参考图提示，画布换成示例工具 */
+  const startRef = () => {
+    if (aiSrc !== "ref") pickSrc("ref");
+    setTool("ref");
+  };
+
+  // 离开参考图提示时，示例工具也退出
+  useEffect(() => {
+    if (aiSrc !== "ref" && tool === "ref") setTool(drawTool);
+  }, [aiSrc]); // eslint-disable-line react-hooks/exhaustive-deps
+
   // 用文本提示时，给还没填英文提示词的中文类别按对照表自动补上（协作成员没有权限，忽略失败）
   useEffect(() => {
     if (aiSrc !== "text" || remote) return;
@@ -1174,7 +1234,7 @@ export default function Annotate({ project }: { project: ProjectInfo }) {
 
   /** 把一次预测结果放进当前图（和已有标注重叠很大的不重复添加）。source：model / text / ai */
   const applyPreds = (preds: PredResult, source: string) => {
-    const tagWord = source === "model" ? t("模型") : source === "ai" ? t("巡瞳 AI") : t("文本提示");
+    const tagWord = source === "model" ? t("模型") : source === "ai" ? t("巡瞳 AI") : source === "ref" ? t("参考图提示") : t("文本提示");
     if (multi) {
       setTagHints(preds.tags.slice(0, 8));
       const sure = preds.tags.filter((x) => x.score >= conf);
@@ -1265,6 +1325,10 @@ export default function Annotate({ project }: { project: ProjectInfo }) {
       return;
     }
     if (aiSrc === "ai" && !aiModel) return;
+    if (aiSrc === "ref" && liveRefs.length === 0) {
+      message.info(t("先框几个示例：点「框选示例」或按 E，在图上框出要找的目标"));
+      return;
+    }
     setPredicting(true);
     setAssistLog("");
     try {
@@ -1273,7 +1337,9 @@ export default function Annotate({ project }: { project: ProjectInfo }) {
           ? await api.predictImage(modelId as number, m.id, conf)
           : aiSrc === "text"
             ? await api.textDetect(m.id, conf)
-            : await api.aiDetect(m.id, aiModel, conf);
+            : aiSrc === "ref"
+              ? await api.refDetect(m.id, refExamples(), conf)
+              : await api.aiDetect(m.id, aiModel, conf);
       await loadLabels();
       applyPreds(preds, aiSrc);
     } catch (e) {
@@ -1285,7 +1351,8 @@ export default function Annotate({ project }: { project: ProjectInfo }) {
 
   const predictAll = () => {
     if (aiSrc === "model" && modelId == null) return;
-    const what = { model: t("模型"), text: t("文本提示"), ai: t("巡瞳 AI") }[aiSrc];
+    if (aiSrc === "ref" && liveRefs.length === 0) return;
+    const what = { model: t("模型"), text: t("文本提示"), ref: t("参考图提示"), ai: t("巡瞳 AI") }[aiSrc];
     modal.confirm({
       title: t("批量预标注（{what}）", { what }),
       content: (
@@ -1326,7 +1393,9 @@ export default function Annotate({ project }: { project: ProjectInfo }) {
           ? await api.prelabelAll(modelId as number, conf)
           : aiSrc === "text"
             ? await api.textPrelabelAll(conf)
-            : await api.aiPrelabelAll(aiModel, conf);
+            : aiSrc === "ref"
+              ? await api.refPrelabelAll(refExamples(), conf)
+              : await api.aiPrelabelAll(aiModel, conf);
       await loadLabels();
       // 预标注只改还没有标注的图：当前图没标、也没有没保存的改动时才重新读，免得冲掉正在改的
       const empty = !boxesRef.current.length && !polysRef.current.length && !posesRef.current.length && !tagsRef.current.length;
@@ -1618,6 +1687,16 @@ export default function Annotate({ project }: { project: ProjectInfo }) {
       e.preventDefault();
       return;
     }
+    // 框选示例：退格撤掉本图最后一个示例、Esc 退出示例工具
+    if (tool === "ref" && !ctrl && (k === "backspace" || k === "escape")) {
+      if (k === "escape") setTool(drawTool);
+      else {
+        const mine = liveRefs.filter((r) => r.imageId === metaRef.current?.id);
+        if (mine.length) removeRef(mine[mine.length - 1].key);
+      }
+      e.preventDefault();
+      return;
+    }
     // 焦点在按钮上时 Enter 由按钮自己处理，避免触发两次
     if (t?.tagName === "BUTTON" && k === "enter") return;
     if (ctrl && k === "z" && !e.shiftKey) undo();
@@ -1627,6 +1706,7 @@ export default function Annotate({ project }: { project: ProjectInfo }) {
     else if (k === "v" && !isCls) setTool("select");
     else if (k === "r" && !isCls) setTool(drawTool);
     else if (k === "s" && !isCls) setTool("sam");
+    else if (k === "e" && !isCls && aiAllowed) startRef();
     else if (/^[1-9]$/.test(k)) {
       const l = labels[Number(k) - 1];
       if (l) pickLabel(l.id);
@@ -1729,7 +1809,13 @@ export default function Annotate({ project }: { project: ProjectInfo }) {
   const srcOptions = [
     { label: t("我的模型"), value: "model" },
     // 协作成员不能直接用巡瞳 AI（用的是发起人的额度），可以用「识别规则」和 AI 聊
-    ...(isCls ? [] : [{ label: t("文本提示"), value: "text" }, ...(remote || !xuntongEnabled() ? [] : [{ label: t("巡瞳 AI"), value: "ai" }])]),
+    ...(isCls
+      ? []
+      : [
+          { label: t("文本提示"), value: "text" },
+          { label: t("参考图提示"), value: "ref" },
+          ...(remote || !xuntongEnabled() ? [] : [{ label: t("巡瞳 AI"), value: "ai" }]),
+        ]),
   ];
   const filterOpts = [
     ...(review ? FILTERS : SOLO_FILTERS).flatMap((f) =>
@@ -1742,7 +1828,8 @@ export default function Annotate({ project }: { project: ProjectInfo }) {
     ),
     ...(collab ? [{ label: t("被打回"), value: "rejected" }] : []),
   ];
-  const canPredict = aiSrc === "model" ? modelId != null : aiSrc === "ai" ? !!aiModel && !aiError : labels.length > 0;
+  const canPredict =
+    aiSrc === "model" ? modelId != null : aiSrc === "ai" ? !!aiModel && !aiError : aiSrc === "ref" ? liveRefs.length > 0 : labels.length > 0;
 
   // 底部提示：按当前状态只说下一步做什么，全部快捷键收进「?」
   const enterGo = review ? (isAnnotator ? t("按 Enter 提交") : t("按 Enter 审核通过")) : t("按 Enter 下一张");
@@ -2034,13 +2121,23 @@ export default function Annotate({ project }: { project: ProjectInfo }) {
             onUpdatePoly={onUpdatePoly}
             onDrawing={setDrawingPoly}
             onScale={setScale}
-            marks={
-              showMarks
+            marks={[
+              ...((showMarks
                 ? highlight && highlight.imageId === imageId
                   ? [{ bbox: highlight.bbox, text: t("体检：{text}", { text: highlight.text }), color: "#ffd43b", fg: "#1b1e23" }]
                   : (filter === "queue" && imageId != null && queue?.marks?.[imageId]) || undefined
-                : undefined
-            }
+                : undefined) ?? []),
+              // 参考图提示的示例（只看不改，删掉在右侧点 ×）
+              ...(aiSrc === "ref" && !isCls
+                ? liveRefs
+                    .filter((r) => r.imageId === imageId)
+                    .map((r) => ({
+                      bbox: [r.x, r.y, r.w, r.h] as [number, number, number, number],
+                      text: t("示例：{name}", { name: nameOf(r.labelId) }),
+                      color: colorOf(r.labelId),
+                    }))
+                : []),
+            ]}
             kpts={poses.filter((p) => shown(p.labelId)).map((p) => ({ key: p.key, labelId: p.labelId, kpts: p.kpts }))}
             skeleton={template?.skeleton}
             placing={placing}
@@ -2049,6 +2146,7 @@ export default function Annotate({ project }: { project: ProjectInfo }) {
             sam={{ points: samPoints, box: samBox, preview: samPreview?.points ?? null }}
             onSamClick={onSamClick}
             onSamBox={onSamBox}
+            onRefBox={onRefBox}
             badge={
               multi
                 ? tags.length
@@ -2116,6 +2214,11 @@ export default function Annotate({ project }: { project: ProjectInfo }) {
             {placeText[1]}
           </div>
         )}
+        {tool === "ref" && !isCls && (
+          <div className="place-hint">
+            {t("框出要找的目标当示例（记为「{name}」） · 按 P 找同类 · 退格撤掉一个 · Esc 退出", { name: nameOf(curLabel) })}
+          </div>
+        )}
         {tool === "sam" && !isCls && (
           <div className="place-hint">
             {samBusy
@@ -2161,6 +2264,7 @@ export default function Annotate({ project }: { project: ProjectInfo }) {
                     ["V", t("选择、移动、调整大小")],
                     ["R", isSeg ? t("画多边形轮廓：逐点点击，双击或 Enter 闭合，退格撤一个点") : isPose ? t("画目标框，再逐个点关键点") : t("画矩形框")],
                     ["S", t("智能选取（SAM）：点一下出轮廓，Enter 确认、Esc 清除、退格撤点")],
+                    ...(aiAllowed ? [["E", t("框选示例（参考图提示）：框出要找的目标，按 P 找同类；退格撤掉本图最后一个示例")]] : []),
                     ["1–9", t("切换要画的类别（按 V 选中框后按，改它的类别）")],
                     [t("Del / 退格"), t("删除选中的标注")],
                     ["Esc", t("取消选择")],
@@ -2209,7 +2313,16 @@ export default function Annotate({ project }: { project: ProjectInfo }) {
             )}
           </div>
           {srcOptions.length > 1 && (
-            <Segmented size="small" block value={aiSrc} options={srcOptions} onChange={(v) => pickSrc(v as AiSrc)} style={{ marginBottom: 8 }} />
+            <Segmented
+              // 有三个或更多来源时一行放不下（会截断），折成两列
+              className={srcOptions.length > 2 ? "ai-src two" : "ai-src"}
+              size="small"
+              block
+              value={aiSrc}
+              options={srcOptions}
+              onChange={(v) => pickSrc(v as AiSrc)}
+              style={{ marginBottom: 8 }}
+            />
           )}
           {aiSrc === "model" && models.length === 0 && (
             <div className="dim" style={{ fontSize: 12 }}>
@@ -2256,6 +2369,47 @@ export default function Annotate({ project }: { project: ProjectInfo }) {
                       .map((l) => l.name)
                       .join(t("、")),
                   })}
+                </div>
+              )}
+            </div>
+          )}
+          {aiSrc === "ref" && (
+            <div className="dim" style={{ fontSize: 12, marginBottom: 6 }}>
+              {isSeg
+                ? t("在图上框几个要找的目标当示例，自动找出同类目标并用 SAM 出轮廓，不用填英文。示例记成框的时候选中的类别，可以框多个、跨图、多个类别一起用。首次使用需要下载模型。")
+                : t("在图上框几个要找的目标当示例，自动找出同类目标，不用填英文。示例记成框的时候选中的类别，可以框多个、跨图、多个类别一起用。首次使用需要下载模型。")}
+              <div className="row" style={{ gap: 6, marginTop: 6 }}>
+                <Button
+                  size="small"
+                  type={tool === "ref" ? "primary" : "default"}
+                  icon={<GatewayOutlined />}
+                  onClick={() => (tool === "ref" ? setTool(drawTool) : startRef())}
+                >
+                  {tool === "ref" ? t("正在框选示例 (E)") : t("框选示例 (E)")}
+                </Button>
+                {liveRefs.length > 0 && (
+                  <Button size="small" type="link" style={{ padding: 0 }} onClick={() => setRefs([])}>
+                    {t("清空示例")}
+                  </Button>
+                )}
+              </div>
+              {liveRefs.length > 0 && (
+                <div style={{ marginTop: 6, display: "flex", flexWrap: "wrap", gap: 4 }}>
+                  {liveRefs.map((r) => (
+                    <Tag
+                      key={r.key}
+                      closable
+                      color={colorOf(r.labelId)}
+                      style={{ marginInlineEnd: 0 }}
+                      onClose={(e) => {
+                        e.preventDefault();
+                        removeRef(r.key);
+                      }}
+                    >
+                      {nameOf(r.labelId)}
+                      {r.imageId !== imageId && ` · ${t("其他图")}`}
+                    </Tag>
+                  ))}
                 </div>
               )}
             </div>
@@ -2312,7 +2466,11 @@ export default function Annotate({ project }: { project: ProjectInfo }) {
               </div>
               {predicting && aiSrc !== "model" && (
                 <div className="dim" style={{ fontSize: 12, marginBottom: 6 }}>
-                  {assistLog ? assistLog.slice(0, 80) : aiSrc === "text" ? t("首次使用要安装组件、下载模型，可能需要几分钟…") : t("正在请求巡瞳 AI…")}
+                  {assistLog
+                    ? assistLog.slice(0, 80)
+                    : aiSrc === "text" || aiSrc === "ref"
+                      ? t("首次使用要安装组件、下载模型，可能需要几分钟…")
+                      : t("正在请求巡瞳 AI…")}
                 </div>
               )}
               <div className="row" style={{ gap: 6 }}>

@@ -126,6 +126,8 @@ pub fn run() {
             commands::sam_segment,
             commands::text_detect,
             commands::text_prelabel_all,
+            commands::ref_detect,
+            commands::ref_prelabel_all,
             commands::ai_models,
             commands::ai_detect,
             commands::ai_prelabel_all,

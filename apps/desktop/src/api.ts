@@ -638,6 +638,13 @@ export interface PredPose {
 }
 
 /** 检测模型给 boxes，分割模型给 polys，关键点模型给 poses，分类模型给 tags（分数从高到低） */
+/** 参考图提示的示例：在哪张图上框的、什么类别、框 [x, y, w, h]（原图像素坐标） */
+export interface RefExample {
+  imageId: number;
+  labelId: number;
+  box: [number, number, number, number];
+}
+
 export interface PredResult {
   boxes: PredBox[];
   polys: PredPoly[];
@@ -786,6 +793,9 @@ export const api = {
     invoke<SamResult>("sam_segment", { imageId, points, bbox: box }),
   textDetect: (imageId: number, conf: number) => invoke<PredResult>("text_detect", { imageId, conf }),
   textPrelabelAll: (conf: number) => invoke<{ images: number; boxes: number }>("text_prelabel_all", { conf }),
+  refDetect: (imageId: number, examples: RefExample[], conf: number) => invoke<PredResult>("ref_detect", { imageId, examples, conf }),
+  refPrelabelAll: (examples: RefExample[], conf: number) =>
+    invoke<{ images: number; boxes: number }>("ref_prelabel_all", { examples, conf }),
   aiModels: () => invoke<AiModel[]>("ai_models"),
   aiDetect: (imageId: number, model: string, conf: number) => invoke<PredResult>("ai_detect", { imageId, model, conf }),
   aiPrelabelAll: (model: string, conf: number) => invoke<{ images: number; boxes: number }>("ai_prelabel_all", { model, conf }),

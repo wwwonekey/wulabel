@@ -159,6 +159,9 @@ table.cm td { min-width: 44px; text-align: center; padding: 6px 4px; border-radi
 .annot-side { grid-area: 2 / 3 / 4 / 4; background: var(--panel); border-left: 1px solid var(--line); overflow: auto; user-select: none; }
 .annot-side section { padding: 12px; border-bottom: 1px solid var(--line); }
 .annot-side h3 { font-size: 13px; margin: 0 0 8px; }
+/* AI 辅助的来源：选项多时折成两列，每个都显示全名 */
+.ai-src.two .ant-segmented-group { flex-wrap: wrap; row-gap: 2px; }
+.ai-src.two .ant-segmented-item { flex: 1 1 calc(50% - 2px); }
 .lbl, .obj { display: flex; align-items: center; gap: 8px; padding: 5px 6px; border-radius: 5px; cursor: pointer; }
 .lbl:hover, .obj:hover { background: var(--panel2); }
 .lbl.on { background: rgba(61, 139, 253, .14); outline: 1px solid rgba(61, 139, 253, .45); }

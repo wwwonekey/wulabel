@@ -7,6 +7,9 @@
         → {"type": "sam", "points": [多边形], "box": [x, y, w, h], "score": s}
     {"cmd": "text", "queries": [[类别序号, "英文提示词"], ...], "conf": 0.2, "seg": false, "images": [...]}
         → 每张图一行 pred（boxes；seg=true 时另有 SAM 出的 polys）
+    {"cmd": "refimg", "refs": [{"path": "示例所在的图", "box": [x0, y0, x1, y1], "cls": 类别序号}, ...],
+     "conf": 0.5, "seg": false, "images": [...]}
+        → 参考图提示：按示例框找同类，每张图一行 pred（boxes；seg=true 时另有 polys）
     {"cmd": "sam_boxes", "images": [{"id", "path", "boxes": [[x0, y0, x1, y1, 类别序号, 分数], ...]}]}
         → 每张图一行 pred（polys），把别处得到的框转成分割轮廓
 响应：
@@ -152,7 +155,7 @@ class Predictor:
             n += 1
         emit("done", count=n, classes=self.ck["classes"], task=getattr(self, "onnx_task", self.task) if self.task == "onnx" else self.task)
 
-    # ---------- 标注辅助：SAM、文本提示 ----------
+    # ---------- 标注辅助：SAM、文本提示、参考图提示 ----------
 
     def _sam(self):
         if getattr(self, "sam_model", None) is None:
@@ -184,17 +187,48 @@ class Predictor:
         n = 0
         for it in req["images"]:
             try:
-                dets = owl.detect(it["path"], texts, conf)
-                boxes = [
-                    [round(b[0], 2), round(b[1], 2), round(b[2] - b[0], 2), round(b[3] - b[1], 2), cls_of[q], round(s, 4)]
-                    for b, q, s in dets
-                ]
-                polys = []
-                if seg and dets:
-                    for (b, q, s), r in zip(dets, self._sam().segment_boxes(it["path"], [d[0] for d in dets])):
-                        if r["points"]:
-                            polys.append([cls_of[q], round(s, 4)] + r["points"])
-                emit("pred", id=it["id"], boxes=boxes, polys=polys, poses=[], tags=[])
+                self._emit_dets(it, owl.detect(it["path"], texts, conf), cls_of, seg)
+            except Exception as e:
+                emit("pred", id=it["id"], boxes=[], polys=[], poses=[], tags=[], error=str(e))
+            n += 1
+        emit("done", count=n)
+
+    def _emit_dets(self, it: dict, dets: list, cls_of: list[int] | None, seg: bool):
+        """一张图找到的框发给桌面端；seg=true 时再用 SAM 把框变成轮廓。cls_of：查询序号 → 类别序号（None 表示就是类别序号）"""
+        c = (lambda q: cls_of[q]) if cls_of is not None else (lambda q: q)
+        boxes = [[round(b[0], 2), round(b[1], 2), round(b[2] - b[0], 2), round(b[3] - b[1], 2), c(q), round(s, 4)] for b, q, s in dets]
+        polys = []
+        if seg and dets:
+            for (b, q, s), r in zip(dets, self._sam().segment_boxes(it["path"], [d[0] for d in dets])):
+                if r["points"]:
+                    polys.append([c(q), round(s, 4)] + r["points"])
+        emit("pred", id=it["id"], boxes=boxes, polys=polys, poses=[], tags=[])
+
+    def _ref_query(self, owl, ref: dict):
+        """示例框的查询向量。同一个示例在批量预标注的每一批里都要用，算过的记住（图改过会重算）"""
+        p = Path(ref["path"])
+        box = [float(v) for v in ref["box"]]
+        key = (str(p), p.stat().st_mtime, tuple(round(v, 1) for v in box))
+        if key not in owl.query_cache:
+            if len(owl.query_cache) > 256:
+                owl.query_cache.clear()
+            owl.query_cache[key] = owl.query_embed(str(p), box)
+        return owl.query_cache[key]
+
+    def refimg(self, req: dict):
+        """参考图提示：用框出的示例找同类目标；seg=true 时再用 SAM 出轮廓"""
+        refs = req.get("refs") or []
+        if not refs:
+            raise ValueError(tr("先在图上框几个示例"))
+        conf = float(req.get("conf", 0.5))
+        seg = bool(req.get("seg"))
+        owl = self._owl()
+        queries = torch.stack([self._ref_query(owl, r) for r in refs])
+        q_cls = [int(r["cls"]) for r in refs]
+        n = 0
+        for it in req["images"]:
+            try:
+                self._emit_dets(it, owl.detect_by_queries(it["path"], queries, q_cls, conf), None, seg)
             except Exception as e:
                 emit("pred", id=it["id"], boxes=[], polys=[], poses=[], tags=[], error=str(e))
             n += 1
@@ -309,6 +343,8 @@ def run() -> None:
                 p.sam(req)
             elif cmd == "text":
                 p.text(req)
+            elif cmd == "refimg":
+                p.refimg(req)
             elif cmd == "sam_boxes":
                 p.sam_boxes(req)
             elif cmd == "draw":

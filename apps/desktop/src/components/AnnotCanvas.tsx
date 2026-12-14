@@ -23,8 +23,8 @@ export interface Poly {
   score?: number | null;
 }
 
-/** sam：智能选取，点击给提示点（Shift+点击是排除点），拖动给框 */
-export type Tool = "select" | "rect" | "polygon" | "sam";
+/** sam：智能选取，点击给提示点（Shift+点击是排除点），拖动给框；ref：框选参考图提示的示例 */
+export type Tool = "select" | "rect" | "polygon" | "sam" | "ref";
 export type RectXYWH = { x: number; y: number; w: number; h: number };
 
 interface Props {
@@ -65,6 +65,8 @@ interface Props {
   sam?: { points: number[][]; box: RectXYWH | null; preview: number[] | null };
   onSamClick?: (x: number, y: number, negative: boolean) => void;
   onSamBox?: (r: RectXYWH) => void;
+  /** 参考图提示：框好一个示例 */
+  onRefBox?: (r: RectXYWH) => void;
 }
 
 export interface KptSet {
@@ -176,7 +178,11 @@ export default function AnnotCanvas(p: Props) {
     const r = { x: d.x(), y: d.y(), w: d.width(), h: d.height() };
     d.visible(false);
     d.getLayer()?.batchDraw();
-    if (r.w >= MIN_SIZE && r.h >= MIN_SIZE) p.onCreate({ x: round(r.x), y: round(r.y), w: round(r.w), h: round(r.h) });
+    if (r.w >= MIN_SIZE && r.h >= MIN_SIZE) {
+      const box = { x: round(r.x), y: round(r.y), w: round(r.w), h: round(r.h) };
+      if (p.tool === "ref") p.onRefBox?.(box);
+      else p.onCreate(box);
+    }
   }, [p]);
 
   const finishSam = useCallback(() => {
@@ -261,7 +267,7 @@ export default function AnnotCanvas(p: Props) {
       p.onPlaceKpt(round(c.x), round(c.y), evt.shiftKey);
       return;
     }
-    if (p.tool === "rect") {
+    if (p.tool === "rect" || p.tool === "ref") {
       // 按在选中框的调整手柄上：交给手柄去拉，不画新框
       if (trRef.current && e.target.getParent() === trRef.current) return;
       const pt = pointer();
@@ -311,7 +317,7 @@ export default function AnnotCanvas(p: Props) {
     }
     const pt = pointer();
     if (!pt) return;
-    if ((p.tool === "rect" || p.placing) && hLine.current && vLine.current) {
+    if ((p.tool === "rect" || p.tool === "ref" || p.placing) && hLine.current && vLine.current) {
       const c = clampPt(pt);
       hLine.current.setAttrs({ points: [0, c.y, p.imgW, c.y], visible: true });
       vLine.current.setAttrs({ points: [c.x, 0, c.x, p.imgH], visible: true });
@@ -381,7 +387,7 @@ export default function AnnotCanvas(p: Props) {
   }, [p.selected, p.tool, p.boxes, rectEdit]);
 
   useEffect(() => {
-    if (p.tool !== "rect" && !p.placing) onMouseLeave();
+    if (p.tool !== "rect" && p.tool !== "ref" && !p.placing) onMouseLeave();
   }, [p.tool, p.placing]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const s = view.s;
@@ -392,7 +398,7 @@ export default function AnnotCanvas(p: Props) {
     ? "grabbing"
     : spaceHeld
       ? "grab"
-      : p.placing || p.tool === "rect" || p.tool === "polygon" || p.tool === "sam"
+      : p.placing || p.tool === "rect" || p.tool === "polygon" || p.tool === "sam" || p.tool === "ref"
         ? "crosshair"
         : "default";
   const vertexIdx = (pts: number[]) => pts.map((_, i) => i).filter((i) => i % 2 === 0);

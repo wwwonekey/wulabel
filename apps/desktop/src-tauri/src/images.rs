@@ -571,7 +571,7 @@ fn insert_rows(
 /// 按类别筛图的 SQL 条件（{n} 换成参数序号）
 pub(crate) const LABEL_COND: &str = "(?{n} IS NULL
            OR (?{n} = -1 AND NOT EXISTS (SELECT 1 FROM annotations a WHERE a.image_id = images.id))
-           OR (?{n} = -2 AND images.status = 'todo' AND EXISTS (SELECT 1 FROM annotations a WHERE a.image_id = images.id AND a.source IN ('model', 'text', 'ai')))
+           OR (?{n} = -2 AND images.status = 'todo' AND EXISTS (SELECT 1 FROM annotations a WHERE a.image_id = images.id AND a.source IN ('model', 'text', 'ref', 'ai')))
            OR (?{n} > 0 AND EXISTS (SELECT 1 FROM annotations a WHERE a.image_id = images.id AND a.label_id = ?{n})))";
 
 /// 按导入批次筛图的 SQL 条件

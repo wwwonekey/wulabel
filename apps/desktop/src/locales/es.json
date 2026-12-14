@@ -2021,5 +2021,19 @@
   "页面出错时只在这一块显示出错提示，有「重试」「回到首页」「反馈」按钮，左边菜单照常能用，不会再整个窗口变白。": "Cuando una página falla, solo esa zona muestra un aviso de error con los botones «Reintentar», «Volver al inicio» y «Comentarios»; el menú de la izquierda sigue funcionando y la ventana ya no se queda en blanco.",
   "界面上的报错会记在本机，点「反馈」时自动附在日志里，方便作者找到问题。": "Los errores de la interfaz se guardan en este equipo y se adjuntan automáticamente a los registros al pulsar «Comentarios», para que el autor encuentre el problema.",
   "修复：用 Ultralytics 模型（YOLO26、YOLO11、YOLOv8 等）训练时，训练页的损失曲线和进度里的损失一直显示为 0。模型本身训练正常，不受影响。": "Corregido: al entrenar modelos de Ultralytics (YOLO26, YOLO11, YOLOv8, etc.), la curva de pérdida y la pérdida del progreso en la página Entrenar siempre mostraban 0. El modelo se entrenaba con normalidad y no se ve afectado.",
-  "修复：部分电脑上在部署页导出模型时，页面出错（显示「这个页面出错了」或白屏）。": "Corregido: en algunos equipos, la página Desplegar mostraba un error (mensaje de error o pantalla en blanco) al exportar un modelo."
+  "修复：部分电脑上在部署页导出模型时，页面出错（显示「这个页面出错了」或白屏）。": "Corregido: en algunos equipos, la página Desplegar mostraba un error (mensaje de error o pantalla en blanco) al exportar un modelo.",
+  "参考图": "Imagen",
+  "示例最多 {n} 个，先删掉几个再加": "Máximo {n} ejemplos. Elimina algunos antes de añadir más",
+  "已添加示例。按 P 在本图找同类；可以再框几个，要找别的类别先切换类别再框": "Ejemplo añadido. Pulsa P para buscar objetos similares en esta imagen. Puedes dibujar más; para buscar otra clase, cambia primero de clase",
+  "参考图提示": "Prompt de imagen",
+  "先框几个示例：点「框选示例」或按 E，在图上框出要找的目标": "Primero dibuja algunos ejemplos: haz clic en «Dibujar ejemplos» o pulsa E y enmarca los objetos que quieres encontrar",
+  "示例：{name}": "Ejemplo: {name}",
+  "框出要找的目标当示例（记为「{name}」） · 按 P 找同类 · 退格撤掉一个 · Esc 退出": "Enmarca un objeto como ejemplo (se guarda como «{name}») · P para buscar similares · Retroceso quita uno · Esc para salir",
+  "框选示例（参考图提示）：框出要找的目标，按 P 找同类；退格撤掉本图最后一个示例": "Dibujar ejemplos (prompt de imagen): enmarca los objetos que quieres encontrar y pulsa P para buscar similares; Retroceso quita el último ejemplo de esta imagen",
+  "在图上框几个要找的目标当示例，自动找出同类目标并用 SAM 出轮廓，不用填英文。示例记成框的时候选中的类别，可以框多个、跨图、多个类别一起用。首次使用需要下载模型。": "Enmarca algunos de los objetos que buscas como ejemplos y se encontrarán automáticamente objetos similares, con contorno de SAM. No hace falta escribir en inglés. Cada ejemplo usa la clase seleccionada al dibujarlo; puedes usar varios ejemplos, de varias imágenes y clases. Los modelos se descargan la primera vez.",
+  "在图上框几个要找的目标当示例，自动找出同类目标，不用填英文。示例记成框的时候选中的类别，可以框多个、跨图、多个类别一起用。首次使用需要下载模型。": "Enmarca algunos de los objetos que buscas como ejemplos y se encontrarán automáticamente objetos similares. No hace falta escribir en inglés. Cada ejemplo usa la clase seleccionada al dibujarlo; puedes usar varios ejemplos, de varias imágenes y clases. Los modelos se descargan la primera vez.",
+  "正在框选示例 (E)": "Dibujando ejemplos (E)",
+  "框选示例 (E)": "Dibujar ejemplos (E)",
+  "清空示例": "Borrar ejemplos",
+  "其他图": "otra imagen"
 }

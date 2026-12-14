@@ -708,7 +708,7 @@ pub async fn predict_image(app: AppHandle, state: State<'_, AppState>, run_id: i
     .map_err(|e| msg(t!("预测异常：{e}", e = e)))?
 }
 
-// ---------- 标注辅助：SAM、文本提示、巡瞳 AI ----------
+// ---------- 标注辅助：SAM、文本提示、参考图提示、巡瞳 AI ----------
 
 /// 辅助模型准备过程（安装组件、下载模型）的日志推给前端显示
 fn assist_log(app: &AppHandle) -> impl Fn(String) + Sync {
@@ -754,6 +754,41 @@ pub async fn text_prelabel_all(app: AppHandle, state: State<'_, AppState>, conf:
         let log = assist_log(&app);
         let progress = progress_emitter(app.clone(), "prelabel-progress");
         assist::text_prelabel_all(&project, &app.state::<Runtime>(), &app.state::<Predictor>(), conf, &progress, &log)
+    })
+    .await
+    .map_err(|e| msg(t!("预标注异常：{e}", e = e)))?
+}
+
+#[tauri::command]
+pub async fn ref_detect(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    image_id: i64,
+    examples: Vec<assist::RefExample>,
+    conf: f64,
+) -> AppResult<PredResult> {
+    let project = state.current()?;
+    tauri::async_runtime::spawn_blocking(move || {
+        let log = assist_log(&app);
+        assist::ref_detect(&project, &app.state::<Runtime>(), &app.state::<Predictor>(), image_id, &examples, conf, &log)
+    })
+    .await
+    .map_err(|e| msg(t!("参考图提示异常：{e}", e = e)))?
+}
+
+#[tauri::command]
+pub async fn ref_prelabel_all(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    examples: Vec<assist::RefExample>,
+    conf: f64,
+) -> AppResult<PrelabelResult> {
+    let project = state.current()?;
+    tauri::async_runtime::spawn_blocking(move || {
+        let _busy = BusyGuard::new(&BUSY_PRELABEL);
+        let log = assist_log(&app);
+        let progress = progress_emitter(app.clone(), "prelabel-progress");
+        assist::ref_prelabel_all(&project, &app.state::<Runtime>(), &app.state::<Predictor>(), &examples, conf, &progress, &log)
     })
     .await
     .map_err(|e| msg(t!("预标注异常：{e}", e = e)))?

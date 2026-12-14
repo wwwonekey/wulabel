@@ -152,7 +152,7 @@ pub fn save(p: &Project, image_id: i64, anns: &[Annotation]) -> AppResult<String
     let pruned = !anns.is_empty()
         && anns.len() < prev.len()
         && anns.iter().all(|a| prev.iter().any(|(l, k, d)| *l == a.label_id && *k == a.kind && *d == a.data.to_string()));
-    let human = pruned || anns.iter().any(|a| !matches!(a.source.as_str(), "model" | "text" | "ai"));
+    let human = pruned || anns.iter().any(|a| !matches!(a.source.as_str(), "model" | "text" | "ref" | "ai"));
     tx.execute(
         "UPDATE images SET status = CASE
             WHEN ?2 > 0 AND ?3 AND status = 'todo' THEN 'labeled'
@@ -208,7 +208,7 @@ pub fn unedited_prelabels(p: &Project) -> AppResult<Vec<i64>> {
         "SELECT i.id FROM images i
          WHERE i.status IN ('labeled', 'reviewed')
            AND EXISTS (SELECT 1 FROM annotations a WHERE a.image_id = i.id)
-           AND NOT EXISTS (SELECT 1 FROM annotations a WHERE a.image_id = i.id AND a.source NOT IN ('model', 'text', 'ai'))
+           AND NOT EXISTS (SELECT 1 FROM annotations a WHERE a.image_id = i.id AND a.source NOT IN ('model', 'text', 'ref', 'ai'))
          ORDER BY i.id",
     )?;
     let ids = stmt.query_map([], |r| r.get(0))?.collect::<Result<Vec<i64>, _>>()?;
@@ -224,7 +224,7 @@ pub fn confirm_prelabels(p: &Project, ids: &[i64]) -> AppResult<usize> {
         let now = db::now();
         let mut up = tx.prepare(
             "UPDATE annotations SET source = 'manual', updated_at = ?2
-             WHERE image_id = ?1 AND source IN ('model', 'text', 'ai')",
+             WHERE image_id = ?1 AND source IN ('model', 'text', 'ref', 'ai')",
         )?;
         for id in ids {
             n += up.execute(params![id, now])?;

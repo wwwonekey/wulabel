@@ -2021,5 +2021,19 @@
   "页面出错时只在这一块显示出错提示，有「重试」「回到首页」「反馈」按钮，左边菜单照常能用，不会再整个窗口变白。": "Quando uma página dá erro, só essa área mostra o aviso com os botões \"Tentar novamente\", \"Voltar ao início\" e \"Feedback\"; o menu à esquerda continua funcionando e a janela inteira não fica mais em branco.",
   "界面上的报错会记在本机，点「反馈」时自动附在日志里，方便作者找到问题。": "Os erros da interface ficam registrados neste computador e vão anexados aos logs automaticamente ao clicar em \"Feedback\", para o autor encontrar o problema.",
   "修复：用 Ultralytics 模型（YOLO26、YOLO11、YOLOv8 等）训练时，训练页的损失曲线和进度里的损失一直显示为 0。模型本身训练正常，不受影响。": "Corrigido: ao treinar modelos do Ultralytics (YOLO26, YOLO11, YOLOv8 etc.), a curva de perda e a perda no progresso da página Treinar sempre mostravam 0. O modelo em si treinava normalmente e não é afetado.",
-  "修复：部分电脑上在部署页导出模型时，页面出错（显示「这个页面出错了」或白屏）。": "Corrigido: em alguns computadores, a página Implantar mostrava um erro (mensagem de erro ou tela branca) ao exportar um modelo."
+  "修复：部分电脑上在部署页导出模型时，页面出错（显示「这个页面出错了」或白屏）。": "Corrigido: em alguns computadores, a página Implantar mostrava um erro (mensagem de erro ou tela branca) ao exportar um modelo.",
+  "参考图": "Imagem",
+  "示例最多 {n} 个，先删掉几个再加": "No máximo {n} exemplos. Remova alguns antes de adicionar mais",
+  "已添加示例。按 P 在本图找同类；可以再框几个，要找别的类别先切换类别再框": "Exemplo adicionado. Pressione P para encontrar objetos semelhantes nesta imagem. Você pode desenhar mais; para buscar outra classe, troque a classe primeiro",
+  "参考图提示": "Prompt de imagem",
+  "先框几个示例：点「框选示例」或按 E，在图上框出要找的目标": "Desenhe alguns exemplos primeiro: clique em \"Desenhar exemplos\" ou pressione E e marque os objetos que deseja encontrar",
+  "示例：{name}": "Exemplo: {name}",
+  "框出要找的目标当示例（记为「{name}」） · 按 P 找同类 · 退格撤掉一个 · Esc 退出": "Marque um objeto como exemplo (salvo como \"{name}\") · P para achar semelhantes · Backspace remove um · Esc para sair",
+  "框选示例（参考图提示）：框出要找的目标，按 P 找同类；退格撤掉本图最后一个示例": "Desenhar exemplos (prompt de imagem): marque os objetos que deseja encontrar e pressione P para achar semelhantes; Backspace remove o último exemplo desta imagem",
+  "在图上框几个要找的目标当示例，自动找出同类目标并用 SAM 出轮廓，不用填英文。示例记成框的时候选中的类别，可以框多个、跨图、多个类别一起用。首次使用需要下载模型。": "Marque alguns dos objetos que procura como exemplos e objetos semelhantes serão encontrados automaticamente, com contorno pelo SAM. Não precisa escrever em inglês. Cada exemplo usa a classe selecionada ao desenhá-lo; dá para usar vários exemplos, de várias imagens e classes. Os modelos são baixados no primeiro uso.",
+  "在图上框几个要找的目标当示例，自动找出同类目标，不用填英文。示例记成框的时候选中的类别，可以框多个、跨图、多个类别一起用。首次使用需要下载模型。": "Marque alguns dos objetos que procura como exemplos e objetos semelhantes serão encontrados automaticamente. Não precisa escrever em inglês. Cada exemplo usa a classe selecionada ao desenhá-lo; dá para usar vários exemplos, de várias imagens e classes. Os modelos são baixados no primeiro uso.",
+  "正在框选示例 (E)": "Desenhando exemplos (E)",
+  "框选示例 (E)": "Desenhar exemplos (E)",
+  "清空示例": "Limpar exemplos",
+  "其他图": "outra imagem"
 }

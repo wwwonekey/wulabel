@@ -1,10 +1,10 @@
-//! 标注辅助：SAM 交互分割、文本提示自动标注。
+//! 标注辅助：SAM 交互分割、文本提示 / 参考图提示自动标注。
 //! 模型跑在常驻推理进程里（worker 的 serve），第一次用到时自动安装 transformers 并下载模型。
 
 use std::path::PathBuf;
 use std::sync::Mutex;
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 
 use crate::annotations;
 use crate::error::{msg, AppResult};
@@ -224,6 +224,22 @@ pub fn text_prelabel_all(
     ensure_deps(rt, log)?;
     let (qs, ids) = queries(p)?;
     let seg = p.meta.task == "segment";
+    prelabel_loop(p, rt, pr, &ids, conf, "text", &|chunk| text_request(&qs, conf, seg, chunk), progress, log)
+}
+
+/// 批量预标注的公共部分：所有「未标注」且没有标注的图每 8 张发一次请求，结果存成预标注（来源 source）
+#[allow(clippy::too_many_arguments)]
+fn prelabel_loop(
+    p: &Project,
+    rt: &Runtime,
+    pr: &Predictor,
+    ids: &[i64],
+    conf: f64,
+    source: &str,
+    request: &dyn Fn(&[(i64, PathBuf)]) -> serde_json::Value,
+    progress: &dyn Fn(usize, usize),
+    log: &(dyn Fn(String) + Sync),
+) -> AppResult<PrelabelResult> {
     let items = training::prelabel_targets(p)?;
     let total = items.len();
     let mut result = PrelabelResult { images: 0, boxes: 0 };
@@ -235,7 +251,7 @@ pub fn text_prelabel_all(
         }
         let mut got: Vec<(i64, RawPred)> = Vec::new();
         let fwd = forward_log(log);
-        pr.call(rt, &text_request(&qs, conf, seg, chunk), &mut |v| {
+        pr.call(rt, &request(chunk), &mut |v| {
             if v["type"] == "pred" {
                 got.push((v["id"].as_i64().unwrap_or(-1), training::parse_pred(v)));
             } else {
@@ -243,7 +259,7 @@ pub fn text_prelabel_all(
             }
         })?;
         for (id, raw) in got {
-            let anns = training::task_annotations(p, &training::to_result(raw, &ids), conf, "text")?;
+            let anns = training::task_annotations(p, &training::to_result(raw, ids), conf, source)?;
             if !anns.is_empty() && annotations::save_predictions(p, id, &anns)? {
                 result.boxes += anns.len();
                 result.images += 1;
@@ -253,6 +269,95 @@ pub fn text_prelabel_all(
         progress(done, total);
     }
     Ok(result)
+}
+
+// ---------- 参考图提示 ----------
+
+/// 参考图提示的一个示例：在哪张图上、框的是什么类别、框的位置 [x, y, w, h]（原图像素坐标）
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RefExample {
+    pub image_id: i64,
+    pub label_id: i64,
+    #[serde(rename = "box")]
+    pub bbox: [f64; 4],
+}
+
+/// 一次最多用多少个示例（每个示例是一个查询，太多了反而慢、误报也多）
+const MAX_EXAMPLES: usize = 32;
+
+/// 示例换成 worker 要的格式 [{path, box: [x0, y0, x1, y1], cls: 类别序号}]，以及类别序号对应的类别 id。
+/// 类别或图已经删掉的示例跳过；太小的框（误点）跳过
+fn ref_queries(p: &Project, examples: &[RefExample]) -> AppResult<(Vec<serde_json::Value>, Vec<i64>)> {
+    let labels = annotations::list_labels(p)?;
+    let ids: Vec<i64> = labels.iter().map(|l| l.id).collect();
+    let mut refs = Vec::new();
+    for e in examples.iter().take(MAX_EXAMPLES) {
+        let Some(cls) = ids.iter().position(|&id| id == e.label_id) else { continue };
+        let [x, y, w, h] = e.bbox;
+        if w < 2.0 || h < 2.0 {
+            continue;
+        }
+        let Ok((stored, _)) = crate::images::locate(p, e.image_id) else { continue };
+        refs.push(serde_json::json!({ "path": p.resolve(&stored), "box": [x, y, x + w, y + h], "cls": cls }));
+    }
+    if refs.is_empty() {
+        return Err(msg(t!("先在图上框几个示例")));
+    }
+    Ok((refs, ids))
+}
+
+fn ref_request(refs: &[serde_json::Value], conf: f64, seg: bool, items: &[(i64, PathBuf)]) -> serde_json::Value {
+    serde_json::json!({
+        "cmd": "refimg",
+        "refs": refs,
+        "conf": conf,
+        "seg": seg,
+        "images": items.iter().map(|(id, path)| serde_json::json!({ "id": id, "path": path })).collect::<Vec<_>>(),
+    })
+}
+
+/// 参考图提示：按框出的示例在一张图里找同类目标；分割项目再用 SAM 出轮廓
+pub fn ref_detect(
+    p: &Project,
+    rt: &Runtime,
+    pr: &Predictor,
+    image_id: i64,
+    examples: &[RefExample],
+    conf: f64,
+    log: &(dyn Fn(String) + Sync),
+) -> AppResult<PredResult> {
+    let (refs, ids) = ref_queries(p, examples)?;
+    ensure_deps(rt, log)?;
+    let (stored, _) = crate::images::locate(p, image_id)?;
+    let req = ref_request(&refs, conf, p.meta.task == "segment", &[(image_id, p.resolve(&stored))]);
+    let mut raw = RawPred::default();
+    let fwd = forward_log(log);
+    pr.call(rt, &req, &mut |v| {
+        if v["type"] == "pred" {
+            raw = training::parse_pred(v);
+        } else {
+            fwd(v);
+        }
+    })?;
+    Ok(training::to_result(raw, &ids))
+}
+
+/// 参考图提示批量预标注：所有「未标注」且没有标注的图，结果来源记为 ref
+pub fn ref_prelabel_all(
+    p: &Project,
+    rt: &Runtime,
+    pr: &Predictor,
+    examples: &[RefExample],
+    conf: f64,
+    progress: &dyn Fn(usize, usize),
+    log: &(dyn Fn(String) + Sync),
+) -> AppResult<PrelabelResult> {
+    training::prelabel_stop(false);
+    let (refs, ids) = ref_queries(p, examples)?;
+    ensure_deps(rt, log)?;
+    let seg = p.meta.task == "segment";
+    prelabel_loop(p, rt, pr, &ids, conf, "ref", &|chunk| ref_request(&refs, conf, seg, chunk), progress, log)
 }
 
 /// 把框（巡瞳 AI 等给的）用 SAM 转成分割轮廓。boxes：(类别序号, 分数, [x, y, w, h])；返回 RawPred.polys
@@ -300,5 +405,19 @@ mod tests {
         assert_eq!(guess_prompt("红色安全帽").as_deref(), Some("helmet"));
         assert_eq!(guess_prompt("未戴安全帽的人").as_deref(), Some("head without helmet"));
         assert_eq!(guess_prompt("helmet"), None);
+    }
+
+    #[test]
+    fn ref_example_from_frontend() {
+        // 前端传的是 { imageId, labelId, box: [x, y, w, h] }
+        let e: RefExample = serde_json::from_value(serde_json::json!({ "imageId": 3, "labelId": 7, "box": [10.5, 20.0, 30.0, 40.0] })).unwrap();
+        assert_eq!((e.image_id, e.label_id), (3, 7));
+        assert_eq!(e.bbox, [10.5, 20.0, 30.0, 40.0]);
+        // 请求里框换成 [x0, y0, x1, y1]
+        let req = ref_request(&[serde_json::json!({ "path": "a.jpg", "box": [10.5, 20.0, 40.5, 60.0], "cls": 0 })], 0.5, true, &[(9, PathBuf::from("b.jpg"))]);
+        assert_eq!(req["cmd"], "refimg");
+        assert_eq!(req["seg"], true);
+        assert_eq!(req["images"][0]["id"], 9);
+        assert_eq!(req["refs"][0]["box"][2], 40.5);
     }
 }

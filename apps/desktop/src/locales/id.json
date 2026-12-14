@@ -2021,5 +2021,19 @@
   "页面出错时只在这一块显示出错提示，有「重试」「回到首页」「反馈」按钮，左边菜单照常能用，不会再整个窗口变白。": "Saat halaman mengalami galat, hanya area itu yang menampilkan pesan galat dengan tombol \"Coba lagi\", \"Kembali ke beranda\", dan \"Masukan\"; menu di kiri tetap bisa dipakai dan seluruh jendela tidak lagi menjadi putih.",
   "界面上的报错会记在本机，点「反馈」时自动附在日志里，方便作者找到问题。": "Galat antarmuka disimpan di komputer ini dan otomatis dilampirkan ke log saat mengklik \"Masukan\", sehingga pembuat lebih mudah menemukan masalahnya.",
   "修复：用 Ultralytics 模型（YOLO26、YOLO11、YOLOv8 等）训练时，训练页的损失曲线和进度里的损失一直显示为 0。模型本身训练正常，不受影响。": "Perbaikan: saat melatih model Ultralytics (YOLO26, YOLO11, YOLOv8, dll.), kurva loss dan loss di progres pada halaman Pelatihan selalu menunjukkan 0. Modelnya sendiri terlatih normal dan tidak terpengaruh.",
-  "修复：部分电脑上在部署页导出模型时，页面出错（显示「这个页面出错了」或白屏）。": "Diperbaiki: di beberapa komputer, halaman Deploy menampilkan error (pesan error atau layar putih) saat mengekspor model."
+  "修复：部分电脑上在部署页导出模型时，页面出错（显示「这个页面出错了」或白屏）。": "Diperbaiki: di beberapa komputer, halaman Deploy menampilkan error (pesan error atau layar putih) saat mengekspor model.",
+  "参考图": "Gambar",
+  "示例最多 {n} 个，先删掉几个再加": "Maksimal {n} contoh. Hapus beberapa sebelum menambah lagi",
+  "已添加示例。按 P 在本图找同类；可以再框几个，要找别的类别先切换类别再框": "Contoh ditambahkan. Tekan P untuk mencari objek serupa di gambar ini. Anda bisa menandai lagi; untuk kelas lain, ganti kelas dulu",
+  "参考图提示": "Prompt gambar",
+  "先框几个示例：点「框选示例」或按 E，在图上框出要找的目标": "Tandai beberapa contoh dulu: klik \"Tandai contoh\" atau tekan E, lalu beri kotak pada objek yang ingin dicari",
+  "示例：{name}": "Contoh: {name}",
+  "框出要找的目标当示例（记为「{name}」） · 按 P 找同类 · 退格撤掉一个 · Esc 退出": "Beri kotak pada objek sebagai contoh (dicatat sebagai \"{name}\") · P cari yang serupa · Backspace hapus satu · Esc keluar",
+  "框选示例（参考图提示）：框出要找的目标，按 P 找同类；退格撤掉本图最后一个示例": "Tandai contoh (prompt gambar): beri kotak pada objek yang dicari, lalu tekan P untuk mencari yang serupa; Backspace menghapus contoh terakhir di gambar ini",
+  "在图上框几个要找的目标当示例，自动找出同类目标并用 SAM 出轮廓，不用填英文。示例记成框的时候选中的类别，可以框多个、跨图、多个类别一起用。首次使用需要下载模型。": "Beri kotak pada beberapa objek yang dicari sebagai contoh; objek serupa akan ditemukan otomatis dan diberi kontur oleh SAM, tanpa perlu bahasa Inggris. Setiap contoh memakai kelas yang dipilih saat ditandai; bisa memakai banyak contoh, dari beberapa gambar dan kelas. Model diunduh saat pertama kali dipakai.",
+  "在图上框几个要找的目标当示例，自动找出同类目标，不用填英文。示例记成框的时候选中的类别，可以框多个、跨图、多个类别一起用。首次使用需要下载模型。": "Beri kotak pada beberapa objek yang dicari sebagai contoh; objek serupa akan ditemukan otomatis, tanpa perlu bahasa Inggris. Setiap contoh memakai kelas yang dipilih saat ditandai; bisa memakai banyak contoh, dari beberapa gambar dan kelas. Model diunduh saat pertama kali dipakai.",
+  "正在框选示例 (E)": "Sedang menandai contoh (E)",
+  "框选示例 (E)": "Tandai contoh (E)",
+  "清空示例": "Hapus contoh",
+  "其他图": "gambar lain"
 }

@@ -728,6 +728,18 @@ fn call(hub: &Hub, m: &Member, cmd: &str, args: &Value) -> AppResult<Value> {
             let r = assist::text_detect(p, &app.state::<Runtime>(), &app.state::<Predictor>(), id, arg(args, "conf")?, &|_| {})?;
             serde_json::to_value(r)?
         }
+        "ref_detect" => {
+            need_ai(hub)?;
+            let id: i64 = arg(args, "imageId")?;
+            team::ensure_access(p, m, id)?;
+            let examples: Vec<assist::RefExample> = arg(args, "examples")?;
+            // 示例只能来自成员看得到的图
+            for e in &examples {
+                team::ensure_access(p, m, e.image_id)?;
+            }
+            let r = assist::ref_detect(p, &app.state::<Runtime>(), &app.state::<Predictor>(), id, &examples, arg(args, "conf")?, &|_| {})?;
+            serde_json::to_value(r)?
+        }
         "ai_rules" => serde_json::to_value(crate::ai::rules(p)?)?,
         "ai_save_rules" => {
             need_labels(hub, m)?;

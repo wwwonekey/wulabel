@@ -23,7 +23,7 @@ English · [简体中文](README.md)
 - **Ready to train**: one-click training environment setup that detects your GPU and picks the right PyTorch build
 - **Four tasks**: object detection, instance segmentation, image classification, keypoints
 - **YOLO-family training**: YOLOX Nano / Tiny / S / M / L, plus Faster R-CNN, RetinaNet, Mask R-CNN and more
-- **Gets faster as you go**: SAM outlines objects with one click, text prompts find objects automatically; train on a small batch, then let the model pre-label the rest
+- **Gets faster as you go**: SAM outlines objects with one click, text prompts or a few boxed examples find similar objects automatically; train on a small batch, then let the model pre-label the rest
 - **Team collaboration**: members annotate in their browser, with task assignment, review and per-person statistics
 - **Deploy to the field**: ONNX, OpenVINO, TensorRT, RKNN, and a ready-to-run inference service package
 - **Commercial-friendly**: Apache-2.0; built-in models only use BSD / Apache licensed code and weights (torchvision, YOLOX)
@@ -55,7 +55,7 @@ Updates: the app checks for new versions on startup; click "Update now" and it d
 
 - **Data**: import images and folders with de-duplication and auto-rotation; extract frames from videos and from live or playback streams (RTSP, HTTP-FLV, HLS/m3u8, MP4); import YOLO / COCO / VOC / class-folder datasets (format detected automatically); train / val / test split; image quality screening; pick the most valuable images to label first; anonymize faces and license plates on export
 - **Annotation**: boxes, polygons, classification, keypoints; switch classes with 1–9; undo / redo, copy from previous image; keyframe interpolation and tracking for video frames
-- **AI assistance**: SAM click-to-outline; text-prompt detection; pre-label with your own trained model (single image or batch)
+- **AI assistance**: SAM click-to-outline; text-prompt detection; image prompts (box a few examples on the image and similar objects are found automatically, no English needed); pre-label with your own trained model (single image or batch)
 - **Health check**: rule checks (tiny boxes, duplicate boxes and images, class imbalance) and model checks (likely missed labels, wrong classes, loose boxes, extra boxes)
 - **Dataset versions**: snapshot annotations, compare, export, train on a version, restore
 - **Training**: detection — YOLOX, Faster R-CNN, RetinaNet, FCOS, SSDLite; segmentation — Mask R-CNN; keypoints — Keypoint R-CNN; classification — MobileNetV3, EfficientNet, ResNet50; you can also train Ultralytics YOLO11, YOLO26, YOLOv8, YOLO12, YOLOv10, YOLOv9 and RT-DETR (detection, segmentation, keypoints, classification), enter any model name or continue from a local .pt, with automatic ONNX conversion. Augmentation, resume training, run comparison; batch size is reduced automatically when GPU memory runs out; import external ONNX models (YOLOv5 / v8 / v11, YOLOX, RT-DETR…, any task) for pre-labeling, evaluation and deployment

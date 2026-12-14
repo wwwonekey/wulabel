@@ -2021,5 +2021,19 @@
   "页面出错时只在这一块显示出错提示，有「重试」「回到首页」「反馈」按钮，左边菜单照常能用，不会再整个窗口变白。": "Khi một trang gặp lỗi, chỉ vùng đó hiện thông báo lỗi kèm các nút \"Thử lại\", \"Về trang chủ\", \"Phản hồi\"; menu bên trái vẫn dùng được, cả cửa sổ không còn bị trắng nữa.",
   "界面上的报错会记在本机，点「反馈」时自动附在日志里，方便作者找到问题。": "Lỗi giao diện được ghi lại trên máy này và tự động đính kèm vào nhật ký khi bấm \"Phản hồi\", giúp tác giả tìm ra vấn đề.",
   "修复：用 Ultralytics 模型（YOLO26、YOLO11、YOLOv8 等）训练时，训练页的损失曲线和进度里的损失一直显示为 0。模型本身训练正常，不受影响。": "Sửa lỗi: khi huấn luyện mô hình Ultralytics (YOLO26, YOLO11, YOLOv8…), đường cong loss và loss trong tiến độ ở trang Huấn luyện luôn hiển thị 0. Bản thân mô hình vẫn huấn luyện bình thường, không bị ảnh hưởng.",
-  "修复：部分电脑上在部署页导出模型时，页面出错（显示「这个页面出错了」或白屏）。": "Sửa lỗi: trên một số máy, trang Triển khai bị lỗi (hiện thông báo lỗi hoặc màn hình trắng) khi xuất mô hình."
+  "修复：部分电脑上在部署页导出模型时，页面出错（显示「这个页面出错了」或白屏）。": "Sửa lỗi: trên một số máy, trang Triển khai bị lỗi (hiện thông báo lỗi hoặc màn hình trắng) khi xuất mô hình.",
+  "参考图": "Ảnh mẫu",
+  "示例最多 {n} 个，先删掉几个再加": "Tối đa {n} mẫu. Hãy xóa bớt trước khi thêm",
+  "已添加示例。按 P 在本图找同类；可以再框几个，要找别的类别先切换类别再框": "Đã thêm mẫu. Nhấn P để tìm đối tượng cùng loại trong ảnh này. Có thể khoanh thêm; muốn tìm lớp khác thì đổi lớp trước",
+  "参考图提示": "Gợi ý bằng ảnh mẫu",
+  "先框几个示例：点「框选示例」或按 E，在图上框出要找的目标": "Hãy khoanh vài mẫu trước: bấm “Khoanh mẫu” hoặc nhấn E, rồi khoanh các đối tượng cần tìm trên ảnh",
+  "示例：{name}": "Mẫu: {name}",
+  "框出要找的目标当示例（记为「{name}」） · 按 P 找同类 · 退格撤掉一个 · Esc 退出": "Khoanh đối tượng cần tìm làm mẫu (ghi là “{name}”) · P tìm cùng loại · Backspace bỏ một mẫu · Esc thoát",
+  "框选示例（参考图提示）：框出要找的目标，按 P 找同类；退格撤掉本图最后一个示例": "Khoanh mẫu (gợi ý bằng ảnh mẫu): khoanh các đối tượng cần tìm, nhấn P để tìm cùng loại; Backspace bỏ mẫu cuối cùng trên ảnh này",
+  "在图上框几个要找的目标当示例，自动找出同类目标并用 SAM 出轮廓，不用填英文。示例记成框的时候选中的类别，可以框多个、跨图、多个类别一起用。首次使用需要下载模型。": "Khoanh vài đối tượng cần tìm làm mẫu, phần mềm sẽ tự tìm các đối tượng cùng loại và dùng SAM tạo đường viền, không cần nhập tiếng Anh. Mẫu được ghi theo lớp đang chọn lúc khoanh; có thể dùng nhiều mẫu, trên nhiều ảnh và nhiều lớp. Lần đầu dùng cần tải mô hình.",
+  "在图上框几个要找的目标当示例，自动找出同类目标，不用填英文。示例记成框的时候选中的类别，可以框多个、跨图、多个类别一起用。首次使用需要下载模型。": "Khoanh vài đối tượng cần tìm làm mẫu, phần mềm sẽ tự tìm các đối tượng cùng loại, không cần nhập tiếng Anh. Mẫu được ghi theo lớp đang chọn lúc khoanh; có thể dùng nhiều mẫu, trên nhiều ảnh và nhiều lớp. Lần đầu dùng cần tải mô hình.",
+  "正在框选示例 (E)": "Đang khoanh mẫu (E)",
+  "框选示例 (E)": "Khoanh mẫu (E)",
+  "清空示例": "Xóa các mẫu",
+  "其他图": "ảnh khác"
 }
