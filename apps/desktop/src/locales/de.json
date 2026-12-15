@@ -2035,5 +2035,15 @@
   "正在框选示例 (E)": "Beispiele werden eingerahmt (E)",
   "框选示例 (E)": "Beispiele einrahmen (E)",
   "清空示例": "Beispiele löschen",
-  "其他图": "anderes Bild"
+  "其他图": "anderes Bild",
+  "上下滚动": "Nach oben / unten scrollen",
+  "Shift + 滚轮": "Umschalt + Mausrad",
+  "左右滚动": "Nach links / rechts scrollen",
+  "Ctrl + 滚轮": "Strg + Mausrad",
+  "上一屏 / 下一屏": "Vorheriger / nächster Bildschirm",
+  "到顶 / 到底": "Zum Anfang / Ende",
+  "适应窗口（长图在整张和铺满宽度之间切换）": "An Fenster anpassen (lange Bilder: zwischen ganzem Bild und Breite füllen wechseln)",
+  "标注页改成滚轮上下滚动、Shift+滚轮左右滚动、Ctrl+滚轮缩放（触控板双指捏合照样缩放）；图比画面大时右边和下边有滚动条，PageUp / PageDown 翻一屏，Home / End 到顶 / 到底。": "Annotieren: Das Mausrad scrollt jetzt nach oben und unten, Umschalt + Mausrad nach links und rechts, Strg + Mausrad zoomt (Zoomen per Touchpad-Geste geht weiterhin). Ist das Bild größer als die Ansicht, erscheinen rechts und unten Bildlaufleisten; Bild auf / Bild ab scrollen um eine Bildschirmhöhe, Pos1 / Ende springen an den Anfang / das Ende.",
+  "拼接的长图打开时铺满宽度、从顶上开始看，按 F 看整张；画框、拖框拖到画面边上时，画面自动跟着滚。": "Lange, zusammengesetzte Bilder öffnen sich in voller Breite von oben; mit F sieht man das ganze Bild. Zieht man beim Zeichnen oder Verschieben eines Rahmens an den Rand der Ansicht, scrollt sie automatisch mit.",
+  "AI 辅助新增「参考图提示」：在图上框几个示例，自动找出同类目标，不用写英文；单张按 P、批量预标注都能用，分割项目自动出轮廓。": "KI-Unterstützung mit neuem „Bild-Prompt“: ein paar Beispiele im Bild umrahmen, gleichartige Objekte werden automatisch gefunden – ohne englischen Text; funktioniert für ein einzelnes Bild (P) und für die Vorbeschriftung im Stapel, Segmentierungsprojekte bekommen automatisch Umrisse."
 }

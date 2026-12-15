@@ -2035,5 +2035,15 @@
   "正在框选示例 (E)": "Drawing examples (E)",
   "框选示例 (E)": "Draw examples (E)",
   "清空示例": "Clear examples",
-  "其他图": "other image"
+  "其他图": "other image",
+  "上下滚动": "Scroll up / down",
+  "Shift + 滚轮": "Shift + mouse wheel",
+  "左右滚动": "Scroll left / right",
+  "Ctrl + 滚轮": "Ctrl + mouse wheel",
+  "上一屏 / 下一屏": "Previous / next screen",
+  "到顶 / 到底": "To top / bottom",
+  "适应窗口（长图在整张和铺满宽度之间切换）": "Fit to window (long images: switch between whole image and fill width)",
+  "标注页改成滚轮上下滚动、Shift+滚轮左右滚动、Ctrl+滚轮缩放（触控板双指捏合照样缩放）；图比画面大时右边和下边有滚动条，PageUp / PageDown 翻一屏，Home / End 到顶 / 到底。": "Annotate page: the mouse wheel now scrolls up and down, Shift + wheel scrolls left and right, and Ctrl + wheel zooms (touchpad pinch still zooms). Scroll bars appear on the right and bottom when the image is larger than the view; PageUp / PageDown scroll one screen, Home / End jump to the top / bottom.",
+  "拼接的长图打开时铺满宽度、从顶上开始看，按 F 看整张；画框、拖框拖到画面边上时，画面自动跟着滚。": "Long stitched images open filling the width, starting from the top; press F to see the whole image. When drawing or dragging a box to the edge of the view, the view scrolls along automatically.",
+  "AI 辅助新增「参考图提示」：在图上框几个示例，自动找出同类目标，不用写英文；单张按 P、批量预标注都能用，分割项目自动出轮廓。": "AI assist adds \"Image prompt\": box a few examples on an image and it finds similar objects automatically, no English text needed; works for a single image (P) and batch pre-labeling, and segmentation projects get outlines automatically."
 }

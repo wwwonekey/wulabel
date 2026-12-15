@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from "react";
-import type Konva from "konva";
+import { useCallback, useEffect, useRef, useState, type MouseEvent as RMouseEvent } from "react";
+import Konva from "konva";
 import { Circle, Group, Image as KImage, Label as KLabel, Layer, Line, Rect, Stage, Tag, Text, Transformer } from "react-konva";
 import type { Mark } from "../store";
 
@@ -77,6 +77,52 @@ export interface KptSet {
 }
 
 const MIN_SIZE = 2; // 原图像素，小于这个尺寸的框视为误点
+/** 图比画面大时能滚动，滚到头时图外最多留出的空白（屏幕像素） */
+const MARGIN = 40;
+/** 画框、拖框时鼠标离画面上下左右边缘多近就自动滚动（屏幕像素） */
+const EDGE = 32;
+
+/** 一个方向上能滚到的位置：图比画面小就不动，否则限制在「图的两头各留 MARGIN」之间 */
+function clampAxis(pos: number, content: number, viewport: number, next: number) {
+  if (content <= viewport) return pos;
+  return Math.min(MARGIN, Math.max(viewport - content - MARGIN, next));
+}
+
+/** 画面右边（竖）、下边（横）的滚动条：拖动滑块滚动，点空白处翻一屏 */
+function ScrollBar(props: { vertical: boolean; vp: number; length: number; content: number; pos: number; onPos: (pos: number) => void }) {
+  const { vertical, vp, length, content, pos, onPos } = props;
+  const total = content + 2 * MARGIN;
+  const range = Math.max(total - vp, 1);
+  const frac = Math.min(Math.max((MARGIN - pos) / range, 0), 1);
+  const thumb = Math.min(length, Math.max(28, (length * vp) / total));
+  const off = frac * (length - thumb);
+  const drag = (e: RMouseEvent) => {
+    if (e.button !== 0) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const start = vertical ? e.clientY : e.clientX;
+    const k = range / Math.max(length - thumb, 1);
+    const move = (ev: MouseEvent) => onPos(pos - ((vertical ? ev.clientY : ev.clientX) - start) * k);
+    const up = () => {
+      window.removeEventListener("mousemove", move);
+      window.removeEventListener("mouseup", up);
+    };
+    window.addEventListener("mousemove", move);
+    window.addEventListener("mouseup", up);
+  };
+  const page = (e: RMouseEvent) => {
+    if (e.button !== 0) return;
+    e.preventDefault();
+    const r = e.currentTarget.getBoundingClientRect();
+    const at = vertical ? e.clientY - r.top : e.clientX - r.left;
+    onPos(pos + (at < off ? 1 : -1) * vp * 0.9);
+  };
+  return (
+    <div className={`canvas-scroll ${vertical ? "v" : "h"}`} style={vertical ? { height: length } : { width: length }} onMouseDown={page}>
+      <div className="thumb" style={vertical ? { top: off, height: thumb } : { left: off, width: thumb }} onMouseDown={drag} />
+    </div>
+  );
+}
 
 export function rgba(hex: string, a: number) {
   const m = /^#?([0-9a-f]{6})$/i.exec(hex.trim());
@@ -132,16 +178,136 @@ export default function AnnotCanvas(p: Props) {
     };
   }, [p.src]);
 
-  const fit = useCallback(() => {
-    if (!size.w || !size.h || !p.imgW || !p.imgH) return;
-    const s = Math.min(size.w / p.imgW, size.h / p.imgH) * 0.96;
-    setView({ s, x: (size.w - p.imgW * s) / 2, y: (size.h - p.imgH * s) / 2 });
-  }, [size.w, size.h, p.imgW, p.imgH]);
+  // 长图（拼接图等，整张放进窗口会缩成细细一条）：打开时铺满宽度、从顶上开始看（横的长图铺满高度、从左边开始）；
+  // F 在「整张」和「铺满」之间切换。普通的图照旧整张放进窗口
+  const longFit = useRef(false);
+  const fit = useCallback(
+    (mode: "auto" | "toggle") => {
+      const vw = size.w;
+      const vh = size.h;
+      const iw = p.imgW;
+      const ih = p.imgH;
+      if (!vw || !vh || !iw || !ih) return;
+      const whole = Math.min(vw / iw, vh / ih) * 0.96;
+      const tall = iw * whole < vw * 0.25;
+      const wide = ih * whole < vh * 0.25;
+      longFit.current = (tall || wide) && (mode === "auto" || !longFit.current);
+      if (!longFit.current) {
+        setView({ s: whole, x: (vw - iw * whole) / 2, y: (vh - ih * whole) / 2 });
+      } else if (tall) {
+        const s = Math.min((vw * 0.96) / iw, Math.max(whole, 2));
+        setView({ s, x: (vw - iw * s) / 2, y: 12 });
+      } else {
+        const s = Math.min((vh * 0.96) / ih, Math.max(whole, 2));
+        setView({ s, x: 12, y: (vh - ih * s) / 2 });
+      }
+    },
+    [size.w, size.h, p.imgW, p.imgH],
+  );
 
-  useEffect(fit, [fit, p.src, p.fitSignal]);
+  // 换图、窗口大小变了：重新适应
+  useEffect(() => {
+    fit("auto");
+  }, [fit, p.src]);
+  // 按 F 或点「适应窗口」
+  const lastFitSignal = useRef(p.fitSignal);
+  useEffect(() => {
+    if (lastFitSignal.current === p.fitSignal) return;
+    lastFitSignal.current = p.fitSignal;
+    fit("toggle");
+  }, [p.fitSignal, fit]);
   useEffect(() => {
     p.onScale?.(view.s);
   }, [view.s, p.onScale]);
+
+  // 滚动（滚轮、滚动条、翻页键、画框时靠边自动滚）都走这里，用 ref 拿最新的视图，连续滚动不丢
+  const viewR = useRef(view);
+  viewR.current = view;
+  const dims = useRef({ w: 0, h: 0, iw: 0, ih: 0 });
+  dims.current = { w: size.w, h: size.h, iw: p.imgW, ih: p.imgH };
+  const scrollBy = useCallback((dx: number, dy: number) => {
+    const v = viewR.current;
+    const d = dims.current;
+    const x = dx ? clampAxis(v.x, d.iw * v.s, d.w, v.x - dx) : v.x;
+    const y = dy ? clampAxis(v.y, d.ih * v.s, d.h, v.y - dy) : v.y;
+    if (Math.abs(x - v.x) < 0.01 && Math.abs(y - v.y) < 0.01) return false;
+    const nv = { ...v, x, y };
+    viewR.current = nv;
+    // 先直接挪舞台，后面补发的鼠标事件才能按新位置算坐标
+    stageRef.current?.position({ x, y });
+    setView(nv);
+    return true;
+  }, []);
+
+  // PageUp / PageDown 翻一屏，Home / End 到头 / 到底（竖着放得下、横着放不下的图就左右翻）
+  useEffect(() => {
+    const h = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement;
+      if (t?.tagName === "INPUT" || t?.tagName === "TEXTAREA" || t?.closest?.(".ant-modal")) return;
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      const d = dims.current;
+      const tall = d.ih * viewR.current.s > d.h;
+      const step = (tall ? d.h : d.w) * 0.9;
+      const amounts: Record<string, number> = { PageDown: step, PageUp: -step, End: 1e9, Home: -1e9 };
+      const amount = amounts[e.key];
+      if (!amount) return;
+      e.preventDefault();
+      if (tall) scrollBy(0, amount);
+      else scrollBy(amount, 0);
+    };
+    window.addEventListener("keydown", h);
+    return () => window.removeEventListener("keydown", h);
+  }, [scrollBy]);
+
+  // 画框、拖框、拉边角时，鼠标靠近（或拖出）画面边缘：画面自动往那边滚，越靠外滚得越快
+  useEffect(() => {
+    const el = wrap.current;
+    if (!el) return;
+    let raf = 0;
+    let down = false;
+    const last = { x: 0, y: 0 };
+    const busy = () => !!drawStart.current || !!samStart.current || Konva.DD.isDragging || !!trRef.current?.isTransforming();
+    const speed = (d: number) => (d <= 0 ? 0 : Math.min(4 + d * 0.5, 30));
+    const tick = () => {
+      raf = 0;
+      if (!down) return;
+      raf = requestAnimationFrame(tick);
+      if (!busy()) return;
+      const r = el.getBoundingClientRect();
+      const dx = speed(last.x - (r.right - EDGE)) - speed(r.left + EDGE - last.x);
+      const dy = speed(last.y - (r.bottom - EDGE)) - speed(r.top + EDGE - last.y);
+      if ((dx || dy) && scrollBy(dx, dy)) {
+        // 画面动了、鼠标没动：补一个鼠标移动事件，让画到一半的框、拖着的框跟上
+        stageRef.current?.content.dispatchEvent(
+          new MouseEvent("mousemove", { clientX: last.x, clientY: last.y, buttons: 1, bubbles: true }),
+        );
+      }
+    };
+    const onDown = (e: MouseEvent) => {
+      if (e.button !== 0) return;
+      down = true;
+      last.x = e.clientX;
+      last.y = e.clientY;
+      if (!raf) raf = requestAnimationFrame(tick);
+    };
+    const onMove = (e: MouseEvent) => {
+      if (!e.isTrusted) return;
+      last.x = e.clientX;
+      last.y = e.clientY;
+    };
+    const onUp = () => {
+      down = false;
+    };
+    el.addEventListener("mousedown", onDown);
+    window.addEventListener("mousemove", onMove);
+    window.addEventListener("mouseup", onUp);
+    return () => {
+      el.removeEventListener("mousedown", onDown);
+      window.removeEventListener("mousemove", onMove);
+      window.removeEventListener("mouseup", onUp);
+      cancelAnimationFrame(raf);
+    };
+  }, [scrollBy]);
 
   // 按住空格拖动画面
   useEffect(() => {
@@ -357,15 +523,38 @@ export default function AnnotCanvas(p: Props) {
     hLine.current?.getLayer()?.batchDraw();
   };
 
+  // 滚轮上下滚动、Shift+滚轮左右滚动、Ctrl+滚轮缩放（触控板双指捏合也是 Ctrl+滚轮，双指滑动是滚动）
   const onWheel = (e: Konva.KonvaEventObject<WheelEvent>) => {
-    e.evt.preventDefault();
-    const pos = stageRef.current?.getPointerPosition();
-    if (!pos) return;
-    const old = view.s;
-    const s = Math.min(Math.max(old * (e.evt.deltaY > 0 ? 1 / 1.15 : 1.15), 0.02), 60);
-    const mx = (pos.x - view.x) / old;
-    const my = (pos.y - view.y) / old;
-    setView({ s, x: pos.x - mx * s, y: pos.y - my * s });
+    const ev = e.evt;
+    ev.preventDefault();
+    const unit = ev.deltaMode === 1 ? 40 : ev.deltaMode === 2 ? size.h : 1;
+    if (ev.ctrlKey || ev.metaKey) {
+      const pos = stageRef.current?.getPointerPosition();
+      if (!pos) return;
+      const v = viewR.current;
+      const dy = ev.deltaY * unit;
+      // 鼠标滚轮一格固定放大缩小 15%；触控板捏合的量小，按量连续缩放
+      const f = Math.abs(dy) >= 50 ? (dy > 0 ? 1 / 1.15 : 1.15) : Math.exp(-dy * 0.01);
+      const s = Math.min(Math.max(v.s * f, 0.02), 60);
+      const mx = (pos.x - v.x) / v.s;
+      const my = (pos.y - v.y) / v.s;
+      const nv = { s, x: pos.x - mx * s, y: pos.y - my * s };
+      viewR.current = nv;
+      setView(nv);
+      return;
+    }
+    let dx = ev.deltaX * unit;
+    let dy = ev.deltaY * unit;
+    if (ev.shiftKey && !dx) {
+      dx = dy;
+      dy = 0;
+    }
+    if (scrollBy(dx, dy)) {
+      // 正在画框时滚动：草稿框和十字线跟着更新
+      stageRef.current?.content.dispatchEvent(
+        new MouseEvent("mousemove", { clientX: ev.clientX, clientY: ev.clientY, buttons: ev.buttons, bubbles: true }),
+      );
+    }
   };
 
   // 画框工具下，选中的框（一般是刚画好的）也挂上手柄，拉边角改大小；正在点关键点时不行
@@ -391,6 +580,9 @@ export default function AnnotCanvas(p: Props) {
   }, [p.tool, p.placing]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const s = view.s;
+  // 图比画面高（宽）时显示滚动条
+  const showV = size.h > 0 && p.imgH * s > size.h;
+  const showH = size.w > 0 && p.imgW * s > size.w;
   const fontSize = 12 / s;
   // 大框先画，小框在上面，方便点中
   const ordered = [...p.boxes].sort((a, b) => b.w * b.h - a.w * a.h);
@@ -753,6 +945,26 @@ export default function AnnotCanvas(p: Props) {
             )}
           </Layer>
         </Stage>
+      )}
+      {showV && (
+        <ScrollBar
+          vertical
+          vp={size.h}
+          length={size.h - 4 - (showH ? 12 : 0)}
+          content={p.imgH * s}
+          pos={view.y}
+          onPos={(np) => scrollBy(0, viewR.current.y - np)}
+        />
+      )}
+      {showH && (
+        <ScrollBar
+          vertical={false}
+          vp={size.w}
+          length={size.w - 4 - (showV ? 12 : 0)}
+          content={p.imgW * s}
+          pos={view.x}
+          onPos={(np) => scrollBy(viewR.current.x - np, 0)}
+        />
       )}
       {p.badge && (
         <div className="canvas-badge" style={{ background: p.badge.color }}>
