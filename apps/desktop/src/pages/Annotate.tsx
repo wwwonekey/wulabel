@@ -2274,9 +2274,13 @@ export default function Annotate({ project }: { project: ProjectInfo }) {
             [
               t("视图和撤销"),
               [
-                [t("滚轮"), t("缩放")],
+                [t("滚轮"), t("上下滚动")],
+                [t("Shift + 滚轮"), t("左右滚动")],
+                [t("Ctrl + 滚轮"), t("缩放")],
+                ["PageUp / PageDown", t("上一屏 / 下一屏")],
+                ["Home / End", t("到顶 / 到底")],
                 [t("空格 + 拖动 / 右键拖动"), t("移动画面")],
-                ["F", t("适应窗口")],
+                ["F", t("适应窗口（长图在整张和铺满宽度之间切换）")],
                 ["H", t("隐藏 / 显示类别名")],
                 ["Ctrl + Z", t("撤销")],
                 ["Ctrl + Y / Ctrl + Shift + Z", t("重做")],

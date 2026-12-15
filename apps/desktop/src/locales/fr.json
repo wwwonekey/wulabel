@@ -2035,5 +2035,14 @@
   "正在框选示例 (E)": "Encadrement des exemples (E)",
   "框选示例 (E)": "Encadrer des exemples (E)",
   "清空示例": "Effacer les exemples",
-  "其他图": "autre image"
+  "其他图": "autre image",
+  "上下滚动": "Défiler vers le haut / le bas",
+  "Shift + 滚轮": "Maj + molette",
+  "左右滚动": "Défiler à gauche / à droite",
+  "Ctrl + 滚轮": "Ctrl + molette",
+  "上一屏 / 下一屏": "Écran précédent / suivant",
+  "到顶 / 到底": "Tout en haut / en bas",
+  "适应窗口（长图在整张和铺满宽度之间切换）": "Ajuster à la fenêtre (images longues : basculer entre l'image entière et la largeur)",
+  "标注页改成滚轮上下滚动、Shift+滚轮左右滚动、Ctrl+滚轮缩放（触控板双指捏合照样缩放）；图比画面大时右边和下边有滚动条，PageUp / PageDown 翻一屏，Home / End 到顶 / 到底。": "Page d'annotation : la molette fait maintenant défiler vers le haut et le bas, Maj + molette vers la gauche et la droite, et Ctrl + molette zoome (le pincement sur pavé tactile zoome toujours). Des barres de défilement apparaissent à droite et en bas quand l'image dépasse la vue ; Page préc. / Page suiv. défilent d'un écran, Début / Fin vont tout en haut / en bas.",
+  "拼接的长图打开时铺满宽度、从顶上开始看，按 F 看整张；画框、拖框拖到画面边上时，画面自动跟着滚。": "Les images longues assemblées s'ouvrent en pleine largeur, en partant du haut ; appuyez sur F pour voir l'image entière. En dessinant ou en déplaçant un cadre jusqu'au bord de la vue, celle-ci défile automatiquement."
 }

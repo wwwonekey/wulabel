@@ -2035,5 +2035,14 @@
   "正在框选示例 (E)": "Dibujando ejemplos (E)",
   "框选示例 (E)": "Dibujar ejemplos (E)",
   "清空示例": "Borrar ejemplos",
-  "其他图": "otra imagen"
+  "其他图": "otra imagen",
+  "上下滚动": "Desplazar arriba / abajo",
+  "Shift + 滚轮": "Mayús + rueda",
+  "左右滚动": "Desplazar a la izquierda / derecha",
+  "Ctrl + 滚轮": "Ctrl + rueda",
+  "上一屏 / 下一屏": "Pantalla anterior / siguiente",
+  "到顶 / 到底": "Al principio / al final",
+  "适应窗口（长图在整张和铺满宽度之间切换）": "Ajustar a la ventana (imágenes largas: alternar entre imagen completa y ajustar al ancho)",
+  "标注页改成滚轮上下滚动、Shift+滚轮左右滚动、Ctrl+滚轮缩放（触控板双指捏合照样缩放）；图比画面大时右边和下边有滚动条，PageUp / PageDown 翻一屏，Home / End 到顶 / 到底。": "Página de etiquetado: la rueda del ratón ahora desplaza arriba y abajo, Mayús + rueda a izquierda y derecha, y Ctrl + rueda hace zoom (pellizcar en el panel táctil sigue haciendo zoom). Cuando la imagen es más grande que la vista aparecen barras de desplazamiento a la derecha y abajo; RePág / AvPág desplazan una pantalla e Inicio / Fin van al principio / al final.",
+  "拼接的长图打开时铺满宽度、从顶上开始看，按 F 看整张；画框、拖框拖到画面边上时，画面自动跟着滚。": "Las imágenes largas unidas se abren ajustadas al ancho, desde arriba; pulsa F para ver la imagen completa. Al dibujar o arrastrar un cuadro hasta el borde de la vista, esta se desplaza sola."
 }

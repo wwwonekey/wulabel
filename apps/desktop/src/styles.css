@@ -104,6 +104,14 @@ main { overflow: auto; position: relative; }
 .drop-mask div { border: 2px dashed var(--accent); border-radius: 16px; padding: 48px 64px; font-size: 18px; color: var(--text); text-align: center; }
 /* 图像分类：画面左上角显示当前类别 */
 .canvas-badge { position: absolute; top: 12px; left: 12px; padding: 4px 12px; border-radius: 6px; color: #fff; font-size: 18px; font-weight: 600; pointer-events: none; box-shadow: 0 2px 8px rgba(0, 0, 0, .35); }
+/* 标注画布的滚动条：图比画面大时出现，拖滑块滚动、点空白处翻一屏 */
+.canvas-scroll { position: absolute; z-index: 2; border-radius: 5px; background: rgba(128, 128, 128, .12); cursor: default; }
+.canvas-scroll.v { top: 2px; right: 2px; width: 10px; }
+.canvas-scroll.h { left: 2px; bottom: 2px; height: 10px; }
+.canvas-scroll .thumb { position: absolute; border-radius: 5px; background: rgba(160, 160, 160, .55); cursor: default; }
+.canvas-scroll.v .thumb { left: 1px; right: 1px; }
+.canvas-scroll.h .thumb { top: 1px; bottom: 1px; }
+.canvas-scroll .thumb:hover, .canvas-scroll .thumb:active { background: rgba(190, 190, 190, .85); }
 /* 关键点放置提示 */
 .place-hint { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); padding: 6px 14px; border-radius: 6px; background: var(--hint-bg); color: var(--text); font-size: 13px; pointer-events: none; white-space: nowrap; border: 1px solid var(--accent); }
 .place-hint b { color: var(--accent); font-size: 15px; }
