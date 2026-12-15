@@ -1090,7 +1090,7 @@ mod tests {
         });
         // b：imagePath 指到别处，按 json 同名找图；这个人没标 head
         let b = serde_json::json!({
-            "imagePath": "..\other\b.jpg",
+            "imagePath": r"..\other\b.jpg",
             "shapes": [
                 { "label": "person", "points": [[10, 10], [40, 45]], "shape_type": "rectangle", "group_id": 3 },
                 { "label": "foot", "points": [[20, 44]], "shape_type": "point", "group_id": 3 }
