@@ -2044,5 +2044,6 @@
   "到顶 / 到底": "Lên đầu / xuống cuối",
   "适应窗口（长图在整张和铺满宽度之间切换）": "Vừa cửa sổ (ảnh dài: chuyển giữa cả ảnh và vừa chiều rộng)",
   "标注页改成滚轮上下滚动、Shift+滚轮左右滚动、Ctrl+滚轮缩放（触控板双指捏合照样缩放）；图比画面大时右边和下边有滚动条，PageUp / PageDown 翻一屏，Home / End 到顶 / 到底。": "Trang gán nhãn: con lăn chuột giờ cuộn lên xuống, Shift + con lăn cuộn trái phải, Ctrl + con lăn để phóng to / thu nhỏ (chụm hai ngón trên touchpad vẫn phóng to được). Khi ảnh lớn hơn khung nhìn sẽ có thanh cuộn ở bên phải và bên dưới; PageUp / PageDown cuộn một màn hình, Home / End lên đầu / xuống cuối.",
-  "拼接的长图打开时铺满宽度、从顶上开始看，按 F 看整张；画框、拖框拖到画面边上时，画面自动跟着滚。": "Ảnh dài ghép nối mở ra vừa chiều rộng, xem từ trên xuống; nhấn F để xem cả ảnh. Khi vẽ hoặc kéo khung tới mép khung nhìn, ảnh tự cuộn theo."
+  "拼接的长图打开时铺满宽度、从顶上开始看，按 F 看整张；画框、拖框拖到画面边上时，画面自动跟着滚。": "Ảnh dài ghép nối mở ra vừa chiều rộng, xem từ trên xuống; nhấn F để xem cả ảnh. Khi vẽ hoặc kéo khung tới mép khung nhìn, ảnh tự cuộn theo.",
+  "AI 辅助新增「参考图提示」：在图上框几个示例，自动找出同类目标，不用写英文；单张按 P、批量预标注都能用，分割项目自动出轮廓。": "Hỗ trợ AI thêm \"Gợi ý bằng ảnh mẫu\": khoanh vài ví dụ trên ảnh là tự tìm ra các đối tượng cùng loại, không cần viết tiếng Anh; dùng được cho từng ảnh (P) và gán nhãn trước hàng loạt, dự án phân đoạn tự tạo đường viền."
 }

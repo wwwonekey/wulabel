@@ -2044,5 +2044,6 @@
   "到顶 / 到底": "Ke atas / ke bawah",
   "适应窗口（长图在整张和铺满宽度之间切换）": "Sesuaikan jendela (gambar panjang: beralih antara seluruh gambar dan selebar layar)",
   "标注页改成滚轮上下滚动、Shift+滚轮左右滚动、Ctrl+滚轮缩放（触控板双指捏合照样缩放）；图比画面大时右边和下边有滚动条，PageUp / PageDown 翻一屏，Home / End 到顶 / 到底。": "Halaman anotasi: roda mouse sekarang menggulir ke atas dan bawah, Shift + roda ke kiri dan kanan, dan Ctrl + roda untuk zoom (cubit di touchpad tetap bisa zoom). Bila gambar lebih besar dari tampilan, muncul bilah gulir di kanan dan bawah; PageUp / PageDown menggulir satu layar, Home / End ke paling atas / bawah.",
-  "拼接的长图打开时铺满宽度、从顶上开始看，按 F 看整张；画框、拖框拖到画面边上时，画面自动跟着滚。": "Gambar panjang hasil sambungan dibuka selebar tampilan, mulai dari atas; tekan F untuk melihat seluruh gambar. Saat menggambar atau menyeret kotak ke tepi tampilan, tampilan ikut bergulir otomatis."
+  "拼接的长图打开时铺满宽度、从顶上开始看，按 F 看整张；画框、拖框拖到画面边上时，画面自动跟着滚。": "Gambar panjang hasil sambungan dibuka selebar tampilan, mulai dari atas; tekan F untuk melihat seluruh gambar. Saat menggambar atau menyeret kotak ke tepi tampilan, tampilan ikut bergulir otomatis.",
+  "AI 辅助新增「参考图提示」：在图上框几个示例，自动找出同类目标，不用写英文；单张按 P、批量预标注都能用，分割项目自动出轮廓。": "Bantuan AI menambah \"Prompt gambar\": kotakkan beberapa contoh pada gambar, objek sejenis ditemukan otomatis tanpa perlu teks bahasa Inggris; bisa untuk satu gambar (P) maupun pra-anotasi massal, dan proyek segmentasi otomatis mendapat kontur."
 }

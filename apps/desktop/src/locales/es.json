@@ -2044,5 +2044,6 @@
   "到顶 / 到底": "Al principio / al final",
   "适应窗口（长图在整张和铺满宽度之间切换）": "Ajustar a la ventana (imágenes largas: alternar entre imagen completa y ajustar al ancho)",
   "标注页改成滚轮上下滚动、Shift+滚轮左右滚动、Ctrl+滚轮缩放（触控板双指捏合照样缩放）；图比画面大时右边和下边有滚动条，PageUp / PageDown 翻一屏，Home / End 到顶 / 到底。": "Página de etiquetado: la rueda del ratón ahora desplaza arriba y abajo, Mayús + rueda a izquierda y derecha, y Ctrl + rueda hace zoom (pellizcar en el panel táctil sigue haciendo zoom). Cuando la imagen es más grande que la vista aparecen barras de desplazamiento a la derecha y abajo; RePág / AvPág desplazan una pantalla e Inicio / Fin van al principio / al final.",
-  "拼接的长图打开时铺满宽度、从顶上开始看，按 F 看整张；画框、拖框拖到画面边上时，画面自动跟着滚。": "Las imágenes largas unidas se abren ajustadas al ancho, desde arriba; pulsa F para ver la imagen completa. Al dibujar o arrastrar un cuadro hasta el borde de la vista, esta se desplaza sola."
+  "拼接的长图打开时铺满宽度、从顶上开始看，按 F 看整张；画框、拖框拖到画面边上时，画面自动跟着滚。": "Las imágenes largas unidas se abren ajustadas al ancho, desde arriba; pulsa F para ver la imagen completa. Al dibujar o arrastrar un cuadro hasta el borde de la vista, esta se desplaza sola.",
+  "AI 辅助新增「参考图提示」：在图上框几个示例，自动找出同类目标，不用写英文；单张按 P、批量预标注都能用，分割项目自动出轮廓。": "La asistencia de IA añade «Prompt de imagen»: enmarca unos cuantos ejemplos en una imagen y encuentra automáticamente los objetos del mismo tipo, sin escribir en inglés; funciona en una sola imagen (P) y en el pre-etiquetado por lotes, y en proyectos de segmentación genera los contornos automáticamente."
 }
