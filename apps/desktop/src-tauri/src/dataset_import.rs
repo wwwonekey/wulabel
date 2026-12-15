@@ -1074,8 +1074,9 @@ mod tests {
         let base = temp("labelme");
         let ds = base.join("ds");
         fs::create_dir_all(&ds).unwrap();
-        for n in ["a", "b"] {
-            RgbImage::from_pixel(100, 50, Rgb([0, 0, 0])).save(ds.join(format!("{n}.jpg"))).unwrap();
+        // 两张图颜色不同，不然导入时按内容去重成一张
+        for (n, c) in [("a", 0u8), ("b", 200u8)] {
+            RgbImage::from_pixel(100, 50, Rgb([c, 0, 0])).save(ds.join(format!("{n}.jpg"))).unwrap();
         }
         let a = serde_json::json!({
             "version": "5.4.1", "flags": {}, "imagePath": "a.jpg", "imageData": null, "imageHeight": 50, "imageWidth": 100,
