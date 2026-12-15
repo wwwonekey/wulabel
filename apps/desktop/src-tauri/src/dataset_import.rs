@@ -71,6 +71,8 @@ pub struct DatasetImportResult {
     /// 已有标注的重复图片，不覆盖原标注
     pub kept_existing: usize,
     pub failed: Vec<String>,
+    /// LabelMe 里没有对应标注类型、跳过的形状（圆、线、单独的点等）
+    pub skipped_shapes: usize,
 }
 
 fn all_images(dir: &Path) -> Vec<PathBuf> {
@@ -539,39 +541,201 @@ fn read_voc(dir: &Path, xmls: &[PathBuf]) -> AppResult<Vec<Item>> {
     Ok(items)
 }
 
-/// 识别格式并读出图片和标注。分类项目优先按「分类文件夹」识别
-fn read(dir: &Path, task: &str) -> AppResult<(String, Vec<Item>, Option<KptInfo>)> {
+// ---------- LabelMe ----------
+
+/// LabelMe 的 json：有 shapes 数组和 imagePath（COCO 的 json 前面已经认过了）。隐藏文件夹和里面的项目跳过
+fn find_labelme_jsons(dir: &Path) -> Vec<PathBuf> {
+    walkdir::WalkDir::new(dir)
+        .follow_links(true)
+        .sort_by_file_name()
+        .into_iter()
+        .filter_entry(|e| {
+            e.depth() == 0 || !e.file_type().is_dir() || !(images::is_hidden_dir(e.path()) || images::is_project_dir(e.path()))
+        })
+        .flatten()
+        .filter(|e| e.file_type().is_file() && e.path().extension().is_some_and(|x| x.eq_ignore_ascii_case("json")))
+        .filter(|e| {
+            fs::read_to_string(e.path())
+                .ok()
+                .and_then(|t| serde_json::from_str::<serde_json::Value>(&t).ok())
+                .is_some_and(|v| v["shapes"].is_array() && v.get("imagePath").is_some())
+        })
+        .map(|e| e.into_path())
+        .collect()
+}
+
+/// 关键点的点名顺序：每个目标里点的先后合进总顺序（有的目标缺点，就插在它前一个点后面）
+fn merge_point_order(order: &mut Vec<String>, seq: &[String]) {
+    let mut prev: Option<usize> = None;
+    for (i, n) in seq.iter().enumerate() {
+        if let Some(p) = order.iter().position(|x| x == n) {
+            prev = Some(p);
+            continue;
+        }
+        let at = match prev {
+            Some(p) => p + 1,
+            None => seq[i + 1..].iter().find_map(|m| order.iter().position(|x| x == m)).unwrap_or(order.len()),
+        };
+        order.insert(at, n.clone());
+        prev = Some(at);
+    }
+}
+
+/// 读 LabelMe：rectangle → 框，polygon → 轮廓；同一个 group_id 里有 rectangle 又有 point 的是关键点目标（点按 label 认点名，
+/// description 是 occluded 的算被遮挡）。圆、线、单独的点等没有对应的标注类型，跳过并计数
+fn read_labelme(dir: &Path, jsons: &[PathBuf]) -> AppResult<(Vec<Item>, Option<KptInfo>, usize)> {
+    struct Group {
+        cls: Option<String>,
+        rect: Option<(f64, f64, f64, f64)>,
+        points: Vec<(String, f64, f64, f64)>,
+    }
+    fn group_of(groups: &mut Vec<(i64, Group)>, g: i64) -> &mut Group {
+        let i = match groups.iter().position(|(id, _)| *id == g) {
+            Some(i) => i,
+            None => {
+                groups.push((g, Group { cls: None, rect: None, points: Vec::new() }));
+                groups.len() - 1
+            }
+        };
+        &mut groups[i].1
+    }
+    let files = all_images(dir);
+    let names = by_name(&files);
+    let mut items: Vec<Item> = Vec::new();
+    let mut pending: Vec<(usize, Vec<Group>)> = Vec::new();
+    let mut point_names: Vec<String> = Vec::new();
+    let mut skipped = 0;
+    let bbox = |pts: &[(f64, f64)]| {
+        let (x0, x1) = pts.iter().fold((f64::MAX, f64::MIN), |(lo, hi), p| (lo.min(p.0), hi.max(p.0)));
+        let (y0, y1) = pts.iter().fold((f64::MAX, f64::MIN), |(lo, hi), p| (lo.min(p.1), hi.max(p.1)));
+        (x0, y0, x1 - x0, y1 - y0)
+    };
+    for jf in jsons {
+        let Ok(v) = serde_json::from_str::<serde_json::Value>(&fs::read_to_string(jf)?) else { continue };
+        let folder = jf.parent().unwrap_or(dir);
+        let ip = v["imagePath"].as_str().unwrap_or_default().replace('\\', "/");
+        let base = Path::new(&ip).file_name().map(|s| s.to_string_lossy().to_lowercase()).unwrap_or_default();
+        let stem = jf.file_stem().unwrap_or_default().to_string_lossy().into_owned();
+        // 找图：imagePath 指的文件 → json 旁边同名的图 → 整个文件夹里按文件名找
+        let src = (!ip.is_empty())
+            .then(|| folder.join(&ip))
+            .filter(|p| p.is_file())
+            .or_else(|| images::IMAGE_EXTS.iter().map(|e| folder.join(format!("{stem}.{e}"))).find(|p| p.is_file()))
+            .or_else(|| names.get(&base).cloned())
+            .or_else(|| images::IMAGE_EXTS.iter().find_map(|e| names.get(&format!("{}.{e}", stem.to_lowercase())).cloned()));
+        let Some(src) = src else { continue };
+        let split = split_from_path(&src).or_else(|| split_from_path(jf));
+        let mut it = Item::new(src, split);
+        let mut groups: Vec<(i64, Group)> = Vec::new();
+        for s in v["shapes"].as_array().into_iter().flatten() {
+            let label = s["label"].as_str().unwrap_or_default().trim().to_string();
+            let pts: Vec<(f64, f64)> = s["points"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .filter_map(|p| {
+                    let a = p.as_array()?;
+                    Some((a.first()?.as_f64()?, a.get(1)?.as_f64()?))
+                })
+                .collect();
+            let kind = s["shape_type"].as_str().unwrap_or("polygon");
+            if label.is_empty() || pts.is_empty() {
+                skipped += 1;
+                continue;
+            }
+            match (kind, s["group_id"].as_i64()) {
+                ("rectangle", Some(g)) if pts.len() >= 2 => {
+                    let gr = group_of(&mut groups, g);
+                    gr.cls = Some(label);
+                    gr.rect = Some(bbox(&pts));
+                }
+                ("point", Some(g)) => {
+                    let vis = if s["description"].as_str() == Some("occluded") { 1.0 } else { 2.0 };
+                    group_of(&mut groups, g).points.push((label, pts[0].0, pts[0].1, vis));
+                }
+                ("rectangle", None) if pts.len() >= 2 => {
+                    let (x, y, w, h) = bbox(&pts);
+                    it.boxes.push((label, Coords::Abs(x, y, w, h)));
+                }
+                ("polygon", _) if pts.len() >= 3 => {
+                    it.polys.push((label, PolyCoords::Abs(pts.iter().flat_map(|p| [p.0, p.1]).collect())));
+                }
+                _ => skipped += 1,
+            }
+        }
+        for (_, g) in &groups {
+            if g.rect.is_some() && !g.points.is_empty() {
+                let seq: Vec<String> = g.points.iter().map(|p| p.0.clone()).collect();
+                merge_point_order(&mut point_names, &seq);
+            }
+        }
+        pending.push((items.len(), groups.into_iter().map(|(_, g)| g).collect()));
+        items.push(it);
+    }
+    let mut has_kpts = false;
+    for (i, groups) in pending {
+        for g in groups {
+            match (g.rect, g.cls) {
+                (Some((x, y, w, h)), Some(cls)) if g.points.is_empty() => items[i].boxes.push((cls, Coords::Abs(x, y, w, h))),
+                (Some((x, y, w, h)), Some(cls)) => {
+                    let mut kp = vec![0.0; point_names.len() * 3];
+                    for (n, px, py, v) in g.points {
+                        if let Some(k) = point_names.iter().position(|x| *x == n) {
+                            kp[k * 3..k * 3 + 3].copy_from_slice(&[px, py, v]);
+                        }
+                    }
+                    items[i].kpts.push((cls, Coords::Abs(x, y, w, h), PolyCoords::Abs(kp)));
+                    has_kpts = true;
+                }
+                // 只有点、没有框的组：不知道是哪个类别的目标
+                _ => skipped += g.points.len(),
+            }
+        }
+    }
+    let kinfo = has_kpts.then(|| KptInfo { names: point_names, skeleton: Vec::new() });
+    Ok((items, kinfo, skipped))
+}
+
+/// 识别格式并读出图片和标注（最后一项是跳过的形状数，LabelMe 的圆、线等）。分类项目优先按「分类文件夹」识别
+fn read(dir: &Path, task: &str) -> AppResult<(String, Vec<Item>, Option<KptInfo>, usize)> {
     if !dir.is_dir() {
         return Err(msg(t!("请选择数据集所在的文件夹")));
     }
     if crate::project::is_classify(task) {
         let items = read_cls(dir);
         if !items.is_empty() {
-            return Ok((t!("分类文件夹"), items, None));
+            return Ok((t!("分类文件夹"), items, None, 0));
         }
         return Err(msg(t!("没有识别出分类数据集。请选择这样的文件夹：每个类别一个子文件夹（猫/、狗/…），或者 train/猫/、val/猫/ 这样再分一层")));
     }
     let jsons = find_coco_jsons(dir);
     if !jsons.is_empty() {
         let (items, k) = read_coco(dir, &jsons)?;
-        return Ok(("COCO".into(), items, k));
+        return Ok(("COCO".into(), items, k, 0));
+    }
+    let lm = find_labelme_jsons(dir);
+    if !lm.is_empty() {
+        let (items, k, skipped) = read_labelme(dir, &lm)?;
+        if !items.is_empty() {
+            return Ok(("LabelMe".into(), items, k, skipped));
+        }
     }
     let xmls = find_voc_xmls(dir);
     if !xmls.is_empty() {
         let items = read_voc(dir, &xmls)?;
         if !items.is_empty() {
-            return Ok(("VOC".into(), items, None));
+            return Ok(("VOC".into(), items, None, 0));
         }
     }
     let (items, k) = read_yolo(dir)?;
     if items.iter().any(Item::has_any) {
-        return Ok((if k.is_some() { "YOLO-pose" } else { "YOLO" }.into(), items, k));
+        return Ok((if k.is_some() { "YOLO-pose" } else { "YOLO" }.into(), items, k, 0));
     }
-    Err(msg(t!("没有识别出数据集格式。支持 YOLO（images + labels + data.yaml）、COCO（json）、VOC（Annotations/*.xml）")))
+    Err(msg(t!("没有识别出数据集格式。支持 YOLO（images + labels + data.yaml）、COCO（json）、VOC（Annotations/*.xml）、LabelMe（每张图一个 json）")))
 }
 
 pub fn import(p: &Project, dir: &Path, progress: &(dyn Fn(usize, usize) + Sync)) -> AppResult<DatasetImportResult> {
-    let (format, items, kinfo) = read(dir, &p.meta.task)?;
+    let (format, items, kinfo, skipped_shapes) = read(dir, &p.meta.task)?;
     if items.is_empty() {
         return Err(msg(t!("数据集里没有找到图片")));
     }
@@ -782,6 +946,7 @@ pub fn import(p: &Project, dir: &Path, progress: &(dyn Fn(usize, usize) + Sync))
         labels_added,
         kept_existing,
         failed: r.failed,
+        skipped_shapes,
     })
 }
 
@@ -873,14 +1038,15 @@ mod tests {
     fn roundtrip_three_formats() {
         let base = temp("roundtrip");
         let src = sample(&base);
-        for fmt in [Format::Yolo, Format::Coco, Format::Voc] {
+        for fmt in [Format::Yolo, Format::Coco, Format::Voc, Format::Labelme] {
             let out = base.join(format!("out-{fmt:?}"));
             dataset::export(&src, &ExportOptions { format: fmt, out_dir: out.clone(), only_reviewed: false, ratios: [0.75, 0.25, 0.0], copy_files: false, skip_classes: vec![] }, &|_, _| {}).unwrap();
             let dst_dir = base.join(format!("dst-{fmt:?}"));
             fs::create_dir_all(&dst_dir).unwrap();
             let dst = Project::create(&dst_dir, "d", "detect").unwrap();
             let r = import(&dst, &out, &|_, _| {}).unwrap();
-            assert_eq!(r.format, format!("{fmt:?}").to_uppercase());
+            let name = if fmt == Format::Labelme { "LabelMe".to_string() } else { format!("{fmt:?}").to_uppercase() };
+            assert_eq!(r.format, name);
             assert_eq!((r.images, r.added, r.boxes), (8, 8, 16), "{fmt:?}");
             assert_eq!(r.labels_added, vec!["car", "person & <kid>"]);
             let s = dataset::split_summary(&dst).unwrap();
@@ -898,6 +1064,77 @@ mod tests {
         fs::create_dir_all(&empty).unwrap();
         let p = Project::create(&base, "e", "detect").unwrap();
         assert!(import(&p, &empty, &|_, _| {}).is_err());
+        let _ = fs::remove_dir_all(base);
+    }
+
+    /// LabelMe：框、多边形、关键点组（缺点、被遮挡）、跳过圆；imagePath 不对时按 json 同名找图；导进关键点项目再导出
+    #[test]
+    fn labelme_shapes_and_pose() {
+        use image::{Rgb, RgbImage};
+        let base = temp("labelme");
+        let ds = base.join("ds");
+        fs::create_dir_all(&ds).unwrap();
+        // 两张图颜色不同，不然导入时按内容去重成一张
+        for (n, c) in [("a", 0u8), ("b", 200u8)] {
+            RgbImage::from_pixel(100, 50, Rgb([c, 0, 0])).save(ds.join(format!("{n}.jpg"))).unwrap();
+        }
+        let a = serde_json::json!({
+            "version": "5.4.1", "flags": {}, "imagePath": "a.jpg", "imageData": null, "imageHeight": 50, "imageWidth": 100,
+            "shapes": [
+                { "label": "car", "points": [[30, 15], [10, 5]], "shape_type": "rectangle", "group_id": null },
+                { "label": "road", "points": [[0, 40], [50, 40], [50, 50]], "shape_type": "polygon", "group_id": null },
+                { "label": "wheel", "points": [[5, 5], [8, 8]], "shape_type": "circle", "group_id": null },
+                { "label": "person", "points": [[60, 10], [90, 45]], "shape_type": "rectangle", "group_id": 1 },
+                { "label": "head", "points": [[75, 12]], "shape_type": "point", "group_id": 1 },
+                { "label": "foot", "points": [[70, 44]], "shape_type": "point", "group_id": 1, "description": "occluded" }
+            ]
+        });
+        // b：imagePath 指到别处，按 json 同名找图；这个人没标 head
+        let b = serde_json::json!({
+            "imagePath": r"..\other\b.jpg",
+            "shapes": [
+                { "label": "person", "points": [[10, 10], [40, 45]], "shape_type": "rectangle", "group_id": 3 },
+                { "label": "foot", "points": [[20, 44]], "shape_type": "point", "group_id": 3 }
+            ]
+        });
+        fs::write(ds.join("a.json"), a.to_string()).unwrap();
+        fs::write(ds.join("b.json"), b.to_string()).unwrap();
+
+        let (items, k, skipped) = read_labelme(&ds, &find_labelme_jsons(&ds)).unwrap();
+        assert_eq!((items.len(), skipped), (2, 1));
+        assert_eq!(k.unwrap().names, vec!["head", "foot"]);
+        let ia = items.iter().find(|i| i.src.ends_with("a.jpg")).unwrap();
+        assert_eq!(ia.boxes, vec![("car".to_string(), Coords::Abs(10.0, 5.0, 20.0, 10.0))]);
+        assert_eq!(ia.polys.len(), 1);
+        assert_eq!(ia.kpts[0].2, PolyCoords::Abs(vec![75.0, 12.0, 2.0, 70.0, 44.0, 1.0]));
+        let ib = items.iter().find(|i| i.src.ends_with("b.jpg")).unwrap();
+        assert_eq!(ib.kpts[0].2, PolyCoords::Abs(vec![0.0, 0.0, 0.0, 20.0, 44.0, 2.0]));
+
+        // 检测项目：关键点目标只要框
+        let det = Project::create(&base, "det", "detect").unwrap();
+        let r = import(&det, &ds, &|_, _| {}).unwrap();
+        assert_eq!((r.format.as_str(), r.skipped_shapes, r.boxes), ("LabelMe", 1, 4));
+
+        // 关键点项目：模板换成 head、foot，再导出 LabelMe，点按 group_id 和框归在一起
+        let pose = Project::create(&base, "pose", "pose").unwrap();
+        import(&pose, &ds, &|_, _| {}).unwrap();
+        assert_eq!(crate::keypoints::get(&pose).unwrap().points, vec!["head", "foot"]);
+        let out = base.join("out");
+        dataset::export(&pose, &ExportOptions { format: Format::Labelme, out_dir: out.clone(), only_reviewed: false, ratios: [1.0, 0.0, 0.0], copy_files: false, skip_classes: vec![] }, &|_, _| {}).unwrap();
+        let v: serde_json::Value = serde_json::from_str(&fs::read_to_string(out.join("train/a.json")).unwrap()).unwrap();
+        let shapes = v["shapes"].as_array().unwrap();
+        let person = shapes.iter().find(|s| s["label"] == "person").unwrap();
+        let foot = shapes.iter().find(|s| s["label"] == "foot").unwrap();
+        assert_eq!(person["shape_type"], "rectangle");
+        assert_eq!((foot["shape_type"].as_str(), foot["description"].as_str()), (Some("point"), Some("occluded")));
+        assert_eq!(person["group_id"], foot["group_id"]);
+        assert!(person["group_id"].is_u64());
+        // 再导回一个新的关键点项目，点的位置不变
+        let pose2 = Project::create(&base, "pose2", "pose").unwrap();
+        import(&pose2, &out, &|_, _| {}).unwrap();
+        let anns = annotations::load(&pose2, 1).unwrap().annotations;
+        let kp = anns.iter().find(|a| a.kind == "keypoints").unwrap();
+        assert_eq!(kp.data["kpts"], serde_json::json!([75.0, 12.0, 2.0, 70.0, 44.0, 1.0]));
         let _ = fs::remove_dir_all(base);
     }
 }

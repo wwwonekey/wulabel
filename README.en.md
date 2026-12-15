@@ -10,7 +10,7 @@ English · [简体中文](README.md)
 
 [Website](https://wulabel.xiaowuiot.com/en/) · [Download](#download) · [User guide](https://wulabel.xiaowuiot.com/en/guide.html) ([Markdown](docs/i18n/en/使用教程-详细版.md)) · [Releases](https://github.com/xiaowu-iot/wulabel/releases)
 
-[![Latest release](https://img.shields.io/badge/release-v0.6.14-brightgreen)](https://github.com/xiaowu-iot/wulabel/releases)
+[![Latest release](https://img.shields.io/badge/release-v0.6.15-brightgreen)](https://github.com/xiaowu-iot/wulabel/releases)
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
 [![Platforms](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-lightgrey)](#download)
 [![QQ](https://img.shields.io/badge/QQ-177183719-12B7F5?logo=tencentqq&logoColor=white)](#contact)
@@ -53,7 +53,7 @@ Updates: the app checks for new versions on startup; click "Update now" and it d
 
 ## Features
 
-- **Data**: import images and folders with de-duplication and auto-rotation; extract frames from videos and from live or playback streams (RTSP, HTTP-FLV, HLS/m3u8, MP4); import YOLO / COCO / VOC / class-folder datasets (format detected automatically); train / val / test split; image quality screening; pick the most valuable images to label first; anonymize faces and license plates on export
+- **Data**: import images and folders with de-duplication and auto-rotation; extract frames from videos and from live or playback streams (RTSP, HTTP-FLV, HLS/m3u8, MP4); import YOLO / COCO / VOC / LabelMe / class-folder datasets (format detected automatically); train / val / test split; image quality screening; pick the most valuable images to label first; anonymize faces and license plates on export
 - **Annotation**: boxes, polygons, classification, keypoints; switch classes with 1–9; undo / redo, copy from previous image; keyframe interpolation and tracking for video frames
 - **AI assistance**: SAM click-to-outline; text-prompt detection; image prompts (box a few examples on the image and similar objects are found automatically, no English needed); pre-label with your own trained model (single image or batch)
 - **Health check**: rule checks (tiny boxes, duplicate boxes and images, class imbalance) and model checks (likely missed labels, wrong classes, loose boxes, extra boxes)

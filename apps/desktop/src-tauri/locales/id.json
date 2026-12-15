@@ -119,7 +119,7 @@
   "请选择数据集所在的文件夹": "Pilih folder tempat dataset berada",
   "分类文件夹": "Folder kelas",
   "没有识别出分类数据集。请选择这样的文件夹：每个类别一个子文件夹（猫/、狗/…），或者 train/猫/、val/猫/ 这样再分一层": "Dataset klasifikasi tidak dikenali. Pilih folder dengan satu subfolder per kelas (kucing/, anjing/…), atau satu tingkat lagi seperti train/kucing/, val/kucing/",
-  "没有识别出数据集格式。支持 YOLO（images + labels + data.yaml）、COCO（json）、VOC（Annotations/*.xml）": "Format dataset tidak dikenali. Didukung: YOLO (images + labels + data.yaml), COCO (json), VOC (Annotations/*.xml)",
+  "没有识别出数据集格式。支持 YOLO（images + labels + data.yaml）、COCO（json）、VOC（Annotations/*.xml）、LabelMe（每张图一个 json）": "Format dataset tidak dikenali. Didukung: YOLO (images + labels + data.yaml), COCO (json), VOC (Annotations/*.xml), LabelMe (satu json per gambar)",
   "数据集里没有找到图片": "Tidak ada gambar yang ditemukan di dataset",
   "数据集每个目标 {k} 个关键点，项目模板是 {n} 个点，而且项目里已经有关键点标注，没法合并": "Dataset memiliki {k} keypoint per objek, templat proyek memiliki {n} titik, dan proyek sudah memiliki anotasi keypoint; tidak dapat digabungkan",
   "这次训练没有产出模型": "Pelatihan ini tidak menghasilkan model",

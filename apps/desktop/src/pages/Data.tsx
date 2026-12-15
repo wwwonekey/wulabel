@@ -476,6 +476,7 @@ export default function Data({ project }: { project: ProjectInfo }) {
               </div>
               {r.labelsAdded.length > 0 && <div className="muted">{t("新增类别：{list}", { list: r.labelsAdded.join(t("、")) })}</div>}
               {r.keptExisting > 0 && <div className="muted">{t("{n} 张重复图片已有标注，保留原标注", { n: r.keptExisting })}</div>}
+              {!!r.skippedShapes && <div className="muted">{t("{n} 个圆、线等形状没有对应的标注类型，已跳过", { n: r.skippedShapes })}</div>}
               {r.failed.length > 0 && <div style={{ color: "var(--warn)" }}>{t("{n} 张读取失败", { n: r.failed.length })}</div>}
             </div>
           ),
@@ -614,7 +615,7 @@ export default function Data({ project }: { project: ProjectInfo }) {
   const pickDataset = async () => {
     const dir = await open({
       directory: true,
-      title: isClsTask(project.task) ? t("选择分类数据集文件夹（每个类别一个子文件夹）") : t("选择数据集文件夹（YOLO / COCO / VOC）"),
+      title: isClsTask(project.task) ? t("选择分类数据集文件夹（每个类别一个子文件夹）") : t("选择数据集文件夹（YOLO / COCO / VOC / LabelMe）"),
     });
     if (typeof dir === "string") importDatasetDir(dir);
   };
@@ -828,8 +829,8 @@ export default function Data({ project }: { project: ProjectInfo }) {
   const datasetLabel = isClsTask(project.task)
     ? t("导入分类数据集（每个类别一个文件夹）")
     : project.task === "pose"
-      ? t("导入带标注的数据集（YOLO-pose / COCO 关键点）")
-      : t("导入带标注的数据集（YOLO / COCO / VOC）");
+      ? t("导入带标注的数据集（YOLO-pose / COCO 关键点 / LabelMe）")
+      : t("导入带标注的数据集（YOLO / COCO / VOC / LabelMe）");
 
   // 复制到项目 / 只引用原路径：大多数人用默认的复制就行，收进「导入设置」
   const importSettings = (

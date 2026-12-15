@@ -2045,5 +2045,12 @@
   "适应窗口（长图在整张和铺满宽度之间切换）": "Ajuster à la fenêtre (images longues : basculer entre l'image entière et la largeur)",
   "标注页改成滚轮上下滚动、Shift+滚轮左右滚动、Ctrl+滚轮缩放（触控板双指捏合照样缩放）；图比画面大时右边和下边有滚动条，PageUp / PageDown 翻一屏，Home / End 到顶 / 到底。": "Page d'annotation : la molette fait maintenant défiler vers le haut et le bas, Maj + molette vers la gauche et la droite, et Ctrl + molette zoome (le pincement sur pavé tactile zoome toujours). Des barres de défilement apparaissent à droite et en bas quand l'image dépasse la vue ; Page préc. / Page suiv. défilent d'un écran, Début / Fin vont tout en haut / en bas.",
   "拼接的长图打开时铺满宽度、从顶上开始看，按 F 看整张；画框、拖框拖到画面边上时，画面自动跟着滚。": "Les images longues assemblées s'ouvrent en pleine largeur, en partant du haut ; appuyez sur F pour voir l'image entière. En dessinant ou en déplaçant un cadre jusqu'au bord de la vue, celle-ci défile automatiquement.",
-  "AI 辅助新增「参考图提示」：在图上框几个示例，自动找出同类目标，不用写英文；单张按 P、批量预标注都能用，分割项目自动出轮廓。": "L'aide IA ajoute « Invite par image » : encadrez quelques exemples sur une image et les objets similaires sont trouvés automatiquement, sans texte en anglais ; fonctionne pour une image (P) et pour la pré-annotation en lot, et les projets de segmentation obtiennent les contours automatiquement."
+  "AI 辅助新增「参考图提示」：在图上框几个示例，自动找出同类目标，不用写英文；单张按 P、批量预标注都能用，分割项目自动出轮廓。": "L'aide IA ajoute « Invite par image » : encadrez quelques exemples sur une image et les objets similaires sont trouvés automatiquement, sans texte en anglais ; fonctionne pour une image (P) et pour la pré-annotation en lot, et les projets de segmentation obtiennent les contours automatiquement.",
+  "每张图旁边一个同名 json，LabelMe、X-AnyLabeling 能直接打开": "Un json du même nom à côté de chaque image ; s'ouvre directement dans LabelMe et X-AnyLabeling",
+  "框和关键点用 group_id 归成一组，LabelMe、X-AnyLabeling 能直接打开": "Les cadres et les points clés sont regroupés par group_id ; s'ouvre directement dans LabelMe et X-AnyLabeling",
+  "{n} 个圆、线等形状没有对应的标注类型，已跳过": "{n} cercles, lignes ou autres formes sans type d'annotation correspondant ont été ignorés",
+  "导出数据集新增 LabelMe 格式（每张图一个同名 json，LabelMe、X-AnyLabeling 能直接打开）；LabelMe 标注的数据集也能直接导入（框、轮廓、关键点）。": "L'export de jeux de données ajoute le format LabelMe (un json du même nom par image, qui s'ouvre directement dans LabelMe et X-AnyLabeling) ; les jeux de données annotés avec LabelMe s'importent aussi directement (cadres, contours, points clés).",
+  "选择数据集文件夹（YOLO / COCO / VOC / LabelMe）": "Sélectionnez un dossier de jeu de données (YOLO / COCO / VOC / LabelMe)",
+  "导入带标注的数据集（YOLO-pose / COCO 关键点 / LabelMe）": "Importer un jeu de données annoté (YOLO-pose / points clés COCO / LabelMe)",
+  "导入带标注的数据集（YOLO / COCO / VOC / LabelMe）": "Importer un jeu de données annoté (YOLO / COCO / VOC / LabelMe)"
 }

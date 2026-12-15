@@ -295,7 +295,7 @@ export interface SplitSummary {
   unset: number;
 }
 
-export type DatasetFormat = "yolo" | "coco" | "voc" | "cls";
+export type DatasetFormat = "yolo" | "coco" | "voc" | "cls" | "labelme";
 
 export interface ExportResult {
   outDir: string;
@@ -319,6 +319,8 @@ export interface DatasetImportResult {
   labelsAdded: string[];
   keptExisting: number;
   failed: string[];
+  /** LabelMe 里没有对应标注类型、跳过的形状（圆、线等） */
+  skippedShapes?: number;
 }
 
 export interface Settings {
