@@ -119,7 +119,7 @@
   "请选择数据集所在的文件夹": "Selecione a pasta onde está o conjunto de dados",
   "分类文件夹": "Pastas por classe",
   "没有识别出分类数据集。请选择这样的文件夹：每个类别一个子文件夹（猫/、狗/…），或者 train/猫/、val/猫/ 这样再分一层": "Nenhum conjunto de dados de classificação reconhecido. Selecione uma pasta com uma subpasta por classe (gato/, cachorro/…), ou com mais um nível, como train/gato/, val/gato/",
-  "没有识别出数据集格式。支持 YOLO（images + labels + data.yaml）、COCO（json）、VOC（Annotations/*.xml）": "Formato do conjunto de dados não reconhecido. Formatos suportados: YOLO (images + labels + data.yaml), COCO (json), VOC (Annotations/*.xml)",
+  "没有识别出数据集格式。支持 YOLO（images + labels + data.yaml）、COCO（json）、VOC（Annotations/*.xml）、LabelMe（每张图一个 json）": "Formato do conjunto de dados não reconhecido. Formatos suportados: YOLO (images + labels + data.yaml), COCO (json), VOC (Annotations/*.xml), LabelMe (um json por imagem)",
   "数据集里没有找到图片": "Nenhuma imagem encontrada no conjunto de dados",
   "数据集每个目标 {k} 个关键点，项目模板是 {n} 个点，而且项目里已经有关键点标注，没法合并": "O conjunto de dados tem {k} pontos-chave por objeto, o template do projeto tem {n} pontos e o projeto já tem anotações de pontos-chave; não é possível mesclar",
   "这次训练没有产出模型": "Este treinamento não gerou nenhum modelo",

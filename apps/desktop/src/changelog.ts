@@ -3,6 +3,12 @@ import { t } from "./i18n";
 /** 各版本更新内容，更新后第一次打开软件时显示（新版本在前）。发版时在最前面加一条。 */
 export const CHANGELOG: { version: string; items: string[] }[] = [
   {
+    version: "0.6.15",
+    items: [
+      t("导出数据集新增 LabelMe 格式（每张图一个同名 json，LabelMe、X-AnyLabeling 能直接打开）；LabelMe 标注的数据集也能直接导入（框、轮廓、关键点）。"),
+    ],
+  },
+  {
     version: "0.6.14",
     items: [
       t("AI 辅助新增「参考图提示」：在图上框几个示例，自动找出同类目标，不用写英文；单张按 P、批量预标注都能用，分割项目自动出轮廓。"),

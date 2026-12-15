@@ -119,7 +119,7 @@
   "请选择数据集所在的文件夹": "Hãy chọn thư mục chứa tập dữ liệu",
   "分类文件夹": "Thư mục theo lớp",
   "没有识别出分类数据集。请选择这样的文件夹：每个类别一个子文件夹（猫/、狗/…），或者 train/猫/、val/猫/ 这样再分一层": "Không nhận dạng được tập dữ liệu phân loại. Hãy chọn thư mục dạng: mỗi lớp một thư mục con (mèo/, chó/…), hoặc chia thêm một tầng như train/mèo/, val/mèo/",
-  "没有识别出数据集格式。支持 YOLO（images + labels + data.yaml）、COCO（json）、VOC（Annotations/*.xml）": "Không nhận dạng được định dạng tập dữ liệu. Hỗ trợ YOLO (images + labels + data.yaml), COCO (json), VOC (Annotations/*.xml)",
+  "没有识别出数据集格式。支持 YOLO（images + labels + data.yaml）、COCO（json）、VOC（Annotations/*.xml）、LabelMe（每张图一个 json）": "Không nhận dạng được định dạng tập dữ liệu. Hỗ trợ YOLO (images + labels + data.yaml), COCO (json), VOC (Annotations/*.xml), LabelMe (mỗi ảnh một tệp json)",
   "数据集里没有找到图片": "Không tìm thấy ảnh trong tập dữ liệu",
   "数据集每个目标 {k} 个关键点，项目模板是 {n} 个点，而且项目里已经有关键点标注，没法合并": "Mỗi đối tượng trong tập dữ liệu có {k} điểm khóa, mẫu của dự án có {n} điểm, và dự án đã có nhãn điểm khóa nên không thể gộp",
   "这次训练没有产出模型": "Lần huấn luyện này không tạo ra mô hình",

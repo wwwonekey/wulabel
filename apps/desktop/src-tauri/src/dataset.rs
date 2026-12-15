@@ -133,6 +133,8 @@ pub enum Format {
     Voc,
     /// 图像分类文件夹：train/类别/图片.jpg（ImageNet / YOLO-cls 通用布局）
     Cls,
+    /// LabelMe：每张图旁边一个同名 json（LabelMe、X-AnyLabeling 能直接打开）
+    Labelme,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -714,6 +716,51 @@ fn write(
             }
             fs::write(out.join("classes.txt"), classes.join("\n"))?;
         }
+        Format::Labelme => {
+            // LabelMe：{split}/图片 + {split}/同名.json。框是 rectangle（两个角点），轮廓是 polygon；
+            // 关键点目标：框和它的点用同一个 group_id 归成一组，点的 label 是点名，被遮挡的点 description 写 occluded
+            for s in &used {
+                fs::create_dir_all(out.join(s))?;
+            }
+            let point_names = template.as_ref().map(|t| t.points.clone()).unwrap_or_default();
+            let shape = |label: &str, pts: Vec<[f64; 2]>, kind: &str, group: Option<usize>, desc: &str| {
+                serde_json::json!({
+                    "label": label, "points": pts, "group_id": group, "description": desc,
+                    "shape_type": kind, "flags": {}, "mask": null
+                })
+            };
+            for (n, im) in images.iter().enumerate() {
+                let s = split_of(im);
+                put(&mut result.files, &im.src, out.join(&s).join(&im.file_name), im.id, opts.copy_files)?;
+                let mut shapes = Vec::new();
+                for (c, x, y, bw, bh) in &im.boxes {
+                    shapes.push(shape(&classes[*c], vec![[*x, *y], [x + bw, y + bh]], "rectangle", None, ""));
+                }
+                for (c, pts) in &im.polys {
+                    shapes.push(shape(&classes[*c], pts.chunks(2).map(|p| [p[0], p[1]]).collect(), "polygon", None, ""));
+                }
+                for (g, (c, b, k)) in im.kpts.iter().enumerate() {
+                    let gid = Some(g + 1);
+                    shapes.push(shape(&classes[*c], vec![[b[0], b[1]], [b[0] + b[2], b[1] + b[3]]], "rectangle", gid, ""));
+                    for (i, t) in k.chunks(3).enumerate() {
+                        if t.len() < 3 || t[2] <= 0.0 {
+                            continue;
+                        }
+                        let name = point_names.get(i).cloned().unwrap_or_else(|| format!("p{}", i + 1));
+                        shapes.push(shape(&name, vec![[t[0], t[1]]], "point", gid, if t[2] < 1.5 { "occluded" } else { "" }));
+                    }
+                }
+                let doc = serde_json::json!({
+                    "version": "5.4.1", "flags": {}, "shapes": shapes,
+                    "imagePath": im.file_name, "imageData": null,
+                    "imageHeight": im.height, "imageWidth": im.width
+                });
+                let stem = Path::new(&im.file_name).file_stem().unwrap().to_string_lossy().into_owned();
+                fs::write(out.join(&s).join(format!("{stem}.json")), serde_json::to_string_pretty(&doc)?)?;
+                progress(n + 1, total);
+            }
+            fs::write(out.join("classes.txt"), classes.join("\n"))?;
+        }
     }
     Ok(result)
 }
@@ -802,7 +849,7 @@ pub mod tests {
     fn export_three_formats() {
         let base = temp("export");
         let p = sample(&base);
-        for fmt in [Format::Yolo, Format::Coco, Format::Voc] {
+        for fmt in [Format::Yolo, Format::Coco, Format::Voc, Format::Labelme] {
             let out = base.join(format!("{fmt:?}"));
             let r = export(&p, &ExportOptions { format: fmt, out_dir: out.clone(), only_reviewed: false, ratios: [0.75, 0.25, 0.0], copy_files: false, skip_classes: vec![] }, &|_, _| {}).unwrap();
             assert_eq!((r.images, r.boxes, r.train, r.val), (8, 16, 6, 2));
@@ -829,6 +876,25 @@ pub mod tests {
                     let xml = fs::read_to_string(fs::read_dir(out.join("Annotations")).unwrap().next().unwrap().unwrap().path()).unwrap();
                     assert!(xml.contains("<name>person &amp; &lt;kid&gt;</name>") && xml.contains("<xmax>30</xmax>"));
                     assert!(out.join("ImageSets/Main/val.txt").exists());
+                }
+                Format::Labelme => {
+                    // train/ 下 6 张图 + 6 个 json，val/ 下各 2 个
+                    let jsons: Vec<PathBuf> = fs::read_dir(out.join("train"))
+                        .unwrap()
+                        .map(|e| e.unwrap().path())
+                        .filter(|p| p.extension().is_some_and(|x| x == "json"))
+                        .collect();
+                    assert_eq!(jsons.len(), 6);
+                    assert_eq!(fs::read_dir(out.join("val")).unwrap().count(), 4);
+                    let v: serde_json::Value = serde_json::from_str(&fs::read_to_string(&jsons[0]).unwrap()).unwrap();
+                    assert!(out.join("train").join(v["imagePath"].as_str().unwrap()).is_file());
+                    assert_eq!((v["imageWidth"].as_u64(), v["imageHeight"].as_u64()), (Some(100), Some(50)));
+                    let shapes = v["shapes"].as_array().unwrap();
+                    assert_eq!(shapes.len(), 2);
+                    assert_eq!(shapes[0]["label"], "car");
+                    assert_eq!(shapes[0]["shape_type"], "rectangle");
+                    assert_eq!(shapes[0]["points"], serde_json::json!([[10.0, 5.0], [30.0, 15.0]]));
+                    assert_eq!(shapes[1]["label"], "person & <kid>");
                 }
                 Format::Cls => unreachable!(),
             }

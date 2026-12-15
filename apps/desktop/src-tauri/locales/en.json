@@ -119,7 +119,7 @@
   "请选择数据集所在的文件夹": "Select the folder containing the dataset",
   "分类文件夹": "Class folders",
   "没有识别出分类数据集。请选择这样的文件夹：每个类别一个子文件夹（猫/、狗/…），或者 train/猫/、val/猫/ 这样再分一层": "No classification dataset recognized. Select a folder with one subfolder per class (cat/, dog/…), or one more level such as train/cat/, val/cat/",
-  "没有识别出数据集格式。支持 YOLO（images + labels + data.yaml）、COCO（json）、VOC（Annotations/*.xml）": "Dataset format not recognized. Supported: YOLO (images + labels + data.yaml), COCO (json), VOC (Annotations/*.xml)",
+  "没有识别出数据集格式。支持 YOLO（images + labels + data.yaml）、COCO（json）、VOC（Annotations/*.xml）、LabelMe（每张图一个 json）": "Dataset format not recognized. Supported: YOLO (images + labels + data.yaml), COCO (json), VOC (Annotations/*.xml), LabelMe (one json per image)",
   "数据集里没有找到图片": "No images found in the dataset",
   "数据集每个目标 {k} 个关键点，项目模板是 {n} 个点，而且项目里已经有关键点标注，没法合并": "The dataset has {k} keypoints per object, the project template has {n} points, and the project already has keypoint annotations; can't merge",
   "这次训练没有产出模型": "This training run produced no model",
