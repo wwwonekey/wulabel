@@ -66,7 +66,7 @@
 
 | 版本 | 日期 | 主要内容 |
 |---|---|---|
-| [v0.6.19](https://github.com/xiaowu-iot/wulabel/releases/tag/v0.6.19) | 2026-12-19 | 修复 GTX 16 系显卡训练 YOLOX 等内置模型第一轮就出错：这类显卡自动改用全精度训练，其他显卡半精度连续异常时也自动改全精度接着训 |
+| [v0.6.19](https://github.com/xiaowu-iot/wulabel/releases/tag/v0.6.19) | 2026-12-20 | 修复 GTX 16 系显卡训练 YOLOX 等内置模型第一轮就出错：这类显卡自动改用全精度训练，其他显卡半精度连续异常时也自动改全精度接着训 |
 | [v0.6.18](https://github.com/xiaowu-iot/wulabel/releases/tag/v0.6.18) | 2026-12-19 | 修复重新安装训练环境时报「拒绝访问」：安装前自动停掉占用环境的推理、实时验证等进程，训练或批量预标注中会先提示停止 |
 | [v0.6.17](https://github.com/xiaowu-iot/wulabel/releases/tag/v0.6.17) | 2026-12-19 | 修复有 NVIDIA 显卡时读不到 CUDA 版本、误推荐 CPU 版训练环境；训练时内存不够也会自动调小批大小，中断后继续训练内存不够时调小批大小接着训，不用从头再来 |
 | [v0.6.16](https://github.com/xiaowu-iot/wulabel/releases/tag/v0.6.16) | 2026-12-19 | AI 辅助新增 AI 平台：填自己的 API Key 接通义千问、豆包、Gemini、OpenAI、本机 Ollama 等大模型，按项目类别和识别规则自动画框；去掉巡瞳 AI 相关功能 |
