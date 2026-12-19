@@ -13,6 +13,9 @@
 显存（或内存）不够时自动把批大小减半、从头再训，直到批大小为 1；
 每次调整会发一个 batch 事件（batch=新的批大小，was=原来的）。
 
+NVIDIA 显卡默认用半精度（AMP）训练；GTX 16 系等半精度容易出 NaN 的显卡直接用全精度，
+其他显卡半精度连续几批出现异常损失时自动改用全精度接着训（断点里记着，继续训练也用全精度）。
+
 分类没有 mAP：metric 事件里 map50 = 准确率，map = 宏平均 F1（界面按任务改名显示）。
 """
 
@@ -22,6 +25,7 @@ import gc
 import json
 import math
 import os
+import re
 import time
 from pathlib import Path
 
@@ -60,6 +64,32 @@ def device_name(device: torch.device) -> str:
     if device.type == "cuda":
         return torch.cuda.get_device_name(0)
     return tr("Apple 芯片（MPS）") if device.type == "mps" else "CPU"
+
+
+# 半精度训练容易算出 NaN 的显卡：GTX 16 系、Quadro T / T 系列入门卡等（没有 Tensor Core 的图灵卡），
+# 名单同 Ultralytics 的 check_amp
+_NO_AMP_GPU = re.compile(r"(nvidia|geforce|quadro|tesla).*?(1660|1650|1630|t400|t550|t600|t1000|t1200|t2000|k40m)", re.IGNORECASE)
+
+# 半精度下连续这么多批损失异常，就改用全精度
+AMP_BAD_LIMIT = 3
+
+
+def amp_ok(gpu: str) -> bool:
+    """这张显卡能不能用半精度（AMP）训练"""
+    return not _NO_AMP_GPU.search(gpu or "")
+
+
+def want_amp(device: torch.device, cfg: dict, state: dict | None) -> bool:
+    """这次训练用不用半精度：只在 NVIDIA 显卡上用；不适合的显卡、之前已经改成全精度的都不用"""
+    if device.type != "cuda":
+        return False
+    if not amp_ok(device_name(device)):
+        log(tr("这张显卡（{gpu}）用半精度训练容易算出异常值，已改用全精度训练", gpu=device_name(device)))
+        return False
+    if cfg.get("amp") is False or (state is not None and state.get("amp") is False):
+        log(tr("之前半精度训练出现过异常损失，这次直接用全精度训练"))
+        return False
+    return True
 
 
 # ---------- 检测 / 分割 / 关键点 ----------
@@ -376,8 +406,9 @@ def run_once(cfg: dict) -> None:
         task.on_model(model)
     clip = getattr(task, "clip", 10.0)
     sched = torch.optim.lr_scheduler.LambdaLR(opt, lr_factor)
-    use_amp = device.type == "cuda"
+    use_amp = want_amp(device, cfg, state)
     scaler = torch.amp.GradScaler("cuda", enabled=use_amp)
+    bad = 0  # 连续出现异常损失的批数
     extra = task.save_extra()
 
     metrics_file = (out / "metrics.jsonl").open("a", encoding="utf-8")
@@ -422,7 +453,16 @@ def run_once(cfg: dict) -> None:
             if not torch.isfinite(loss):
                 log(tr("第 {epoch} 轮出现异常损失，跳过这一批", epoch=epoch))
                 opt.zero_grad(set_to_none=True)
+                bad += 1
+                if use_amp and bad >= AMP_BAD_LIMIT:
+                    # 跳过的批没有更新参数，模型本身是好的，换全精度接着训就行
+                    log(tr("半精度训练连续 {n} 批出现异常损失，已改用全精度接着训练", n=bad))
+                    use_amp = False
+                    cfg["amp"] = False  # 显存不够重训时也沿用全精度
+                    scaler = torch.amp.GradScaler("cuda", enabled=False)
+                    bad = 0
                 continue
+            bad = 0
             opt.zero_grad(set_to_none=True)
             scaler.scale(loss).backward()
             if clip:
@@ -500,6 +540,7 @@ def run_once(cfg: dict) -> None:
                 "opt": opt.state_dict(),
                 "sched": sched.state_dict(),
                 "scaler": scaler.state_dict() if use_amp else None,
+                "amp": use_amp,
                 "task": task.resume_state() if hasattr(task, "resume_state") else None,
                 "it": it,
                 "best": best,

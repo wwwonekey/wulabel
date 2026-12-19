@@ -3,7 +3,8 @@
 # Copyright (c) Megvii Inc. All rights reserved.
 # 摘自 YOLOX 0.3.0（https://github.com/Megvii-BaseDetection/YOLOX），Apache-2.0。
 # Wulabel 的修改：去掉 loguru 依赖；网格按参考张量的设备和精度生成（支持 Apple MPS）；
-# 标签分配时的精度关闭只在 CUDA 上做；去掉每张图都清显存缓存的调用（只在显存不够时清）。
+# 标签分配时的精度关闭只在 CUDA 上做；去掉每张图都清显存缓存的调用（只在显存不够时清）；
+# 标签分配前把预测里的 NaN / 越界值处理掉（CUDA 上 BCE 遇到它会直接断言，整个训练进程就废了）。
 
 import contextlib
 import math
@@ -17,6 +18,11 @@ from .utils import bboxes_iou, meshgrid
 
 from .losses import IOUloss
 from .network_blocks import BaseConv, DWConv
+
+
+def safe_prob(x):
+    """概率值里的 NaN / inf 换掉并限制在 [0, 1]（只用于标签分配，不影响真正的损失）"""
+    return torch.nan_to_num(x, nan=0.0, posinf=1.0, neginf=0.0).clamp_(0.0, 1.0)
 
 
 class YOLOXHead(nn.Module):
@@ -475,7 +481,9 @@ class YOLOXHead(nn.Module):
             gt_bboxes_per_image = gt_bboxes_per_image.cpu()
             bboxes_preds_per_image = bboxes_preds_per_image.cpu()
 
-        pair_wise_ious = bboxes_iou(gt_bboxes_per_image, bboxes_preds_per_image, False)
+        # 预测框是 NaN 时 IoU 也是 NaN：按 0 算，标签分配照常进行；真正的损失仍按原始预测算，
+        # 出现 NaN 时表现为异常损失，由训练循环跳过这一批
+        pair_wise_ious = safe_prob(bboxes_iou(gt_bboxes_per_image, bboxes_preds_per_image, False))
 
         gt_cls_per_image = (
             F.one_hot(gt_classes.to(torch.int64), self.num_classes)
@@ -497,7 +505,7 @@ class YOLOXHead(nn.Module):
                 * obj_preds_.float().unsqueeze(0).repeat(num_gt, 1, 1).sigmoid_()
             )
             pair_wise_cls_loss = F.binary_cross_entropy(
-                cls_preds_.sqrt_(), gt_cls_per_image, reduction="none"
+                safe_prob(cls_preds_).sqrt_(), gt_cls_per_image, reduction="none"
             ).sum(-1)
         del cls_preds_
 

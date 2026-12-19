@@ -147,5 +147,8 @@
   "评估没有完成：{e}": "L’évaluation n’a pas abouti : {e}",
   "没有验证集或测试集，没法评估。到「训练」页点「查看和调整」分出验证集，再评估": "Pas de jeu de validation ni de test : évaluation impossible. Dans la page « Entraînement », cliquez sur « Voir et ajuster » pour découper un jeu de validation, puis évaluez",
   "没有验证集，用训练集算分数（分数偏高，说明不了模型好坏）。可以在「训练」页点「查看和调整」分出 10%~20% 作为验证集。": "Pas de jeu de validation : score calculé sur le jeu d'entraînement (surestimé, ne dit rien de la qualité du modèle). Dans la page « Entraînement », cliquez sur « Voir et ajuster » pour découper 10%~20% en jeu de validation.",
-  "先在图上框几个示例": "Encadrez d'abord quelques exemples sur l'image"
+  "先在图上框几个示例": "Encadrez d'abord quelques exemples sur l'image",
+  "这张显卡（{gpu}）用半精度训练容易算出异常值，已改用全精度训练": "Ce GPU ({gpu}) produit facilement des valeurs invalides en demi-précision. Passage en pleine précision.",
+  "之前半精度训练出现过异常损失，这次直接用全精度训练": "L'entraînement en demi-précision a déjà produit des pertes invalides. Cette fois, la pleine précision est utilisée.",
+  "半精度训练连续 {n} 批出现异常损失，已改用全精度接着训练": "L'entraînement en demi-précision a produit des pertes invalides sur {n} lots d'affilée. Passage en pleine précision, l'entraînement continue."
 }
