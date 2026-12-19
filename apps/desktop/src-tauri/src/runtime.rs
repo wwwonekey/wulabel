@@ -1015,25 +1015,51 @@ pub fn detect_gpu() -> Option<Gpu> {
     if parts.len() < 3 {
         return None;
     }
-    let full = command("nvidia-smi").output().ok()?;
-    let full = String::from_utf8_lossy(&full.stdout);
-    let cuda = full
-        .split("CUDA Version:")
-        .nth(1)
-        .and_then(|s| s.split_whitespace().next())
-        .unwrap_or("")
-        .to_string();
-    Some(Gpu { name: parts[0].into(), vram_mb: parts[1].parse().unwrap_or(0), driver: parts[2].into(), cuda })
+    let driver = parts[2].to_string();
+    // 表头里的 CUDA 版本有时取不到（输出不完整、显示 N/A 等），就按驱动版本推算
+    let cuda = command("nvidia-smi")
+        .output()
+        .ok()
+        .and_then(|o| cuda_from_smi(&String::from_utf8_lossy(&o.stdout)))
+        .or_else(|| cuda_from_driver(&driver, cfg!(windows)).map(str::to_string))
+        .unwrap_or_default();
+    Some(Gpu { name: parts[0].into(), vram_mb: parts[1].parse().unwrap_or(0), driver, cuda })
+}
+
+/// 从 nvidia-smi 输出里取 CUDA 版本（兼容 `CUDA Version: 12.8` 和 `-q` 的 `CUDA Version : 12.8`），N/A 等非数字返回 None
+fn cuda_from_smi(text: &str) -> Option<String> {
+    let rest = text.split("CUDA Version").nth(1)?;
+    let v = rest.trim_start_matches([' ', '\t', ':']).split_whitespace().next()?;
+    let ok = v.split('.').count() >= 2 && v.split('.').all(|p| !p.is_empty() && p.bytes().all(|b| b.is_ascii_digit()));
+    ok.then(|| v.to_string())
+}
+
+/// 各 CUDA 版本要求的最低驱动（NVIDIA CUDA Toolkit 发布说明的驱动对应表），从新到旧。
+/// 13.x 按小版本兼容表是 R580 分支起，两个平台相同
+fn cuda_driver_table(windows: bool) -> [(&'static str, &'static str); 4] {
+    if windows {
+        [("13.0", "580"), ("12.8", "570.65"), ("12.6", "560.76"), ("11.8", "520.06")]
+    } else {
+        [("13.0", "580"), ("12.8", "570.26"), ("12.6", "560.28.03"), ("11.8", "520.61.05")]
+    }
+}
+
+/// 按驱动版本推出它支持的最高 CUDA 版本（只推 PyTorch 有安装包的那几档），驱动太旧或认不出返回 None
+fn cuda_from_driver(driver: &str, windows: bool) -> Option<&'static str> {
+    let d = parse_version(driver.trim());
+    if d.is_empty() || d[0] == 0 {
+        return None;
+    }
+    cuda_driver_table(windows).into_iter().find(|(_, min)| d >= parse_version(min)).map(|(cuda, _)| cuda)
 }
 
 /// 能装最老的 CUDA 版 PyTorch（cu118；ARM64 Linux 是 cu128）所需的 NVIDIA 驱动版本
 fn oldest_cuda_driver() -> &'static str {
+    let table = cuda_driver_table(cfg!(windows));
     if cfg!(target_arch = "aarch64") {
-        "570"
-    } else if cfg!(windows) {
-        "522.06"
+        table[1].1
     } else {
-        "520.61"
+        table[3].1
     }
 }
 
@@ -1382,6 +1408,45 @@ mod tests {
         assert_eq!(torch_variant(Some(&gpu("12.4"))), "cu118");
         assert_eq!(torch_variant(Some(&gpu("11.4"))), "cpu");
         assert_eq!(torch_variant(Some(&gpu(""))), "cpu");
+    }
+
+    #[test]
+    fn cuda_version_from_smi_output() {
+        let head = "| NVIDIA-SMI 570.86.15    Driver Version: 570.86.15    CUDA Version: 12.8     |";
+        assert_eq!(cuda_from_smi(head).as_deref(), Some("12.8"));
+        assert_eq!(cuda_from_smi("    CUDA Version                          : 13.0\n").as_deref(), Some("13.0"));
+        assert_eq!(cuda_from_smi("Driver Version: 621.40    CUDA Version: N/A   |"), None);
+        assert_eq!(cuda_from_smi("Driver Version: 621.40    CUDA Version:"), None);
+        assert_eq!(cuda_from_smi("Driver Version: 621.40"), None);
+        assert_eq!(cuda_from_smi(""), None);
+    }
+
+    #[test]
+    fn cuda_version_from_driver() {
+        // Windows
+        assert_eq!(cuda_from_driver("621.40", true), Some("13.0"));
+        assert_eq!(cuda_from_driver("580.88", true), Some("13.0"));
+        assert_eq!(cuda_from_driver("576.02", true), Some("12.8"));
+        assert_eq!(cuda_from_driver("570.65", true), Some("12.8"));
+        assert_eq!(cuda_from_driver("570.64", true), Some("12.6"));
+        assert_eq!(cuda_from_driver("560.76", true), Some("12.6"));
+        assert_eq!(cuda_from_driver("552.22", true), Some("11.8"));
+        assert_eq!(cuda_from_driver("520.06", true), Some("11.8"));
+        assert_eq!(cuda_from_driver("517.48", true), None);
+        // Linux
+        assert_eq!(cuda_from_driver("580.65.06", false), Some("13.0"));
+        assert_eq!(cuda_from_driver("570.26", false), Some("12.8"));
+        assert_eq!(cuda_from_driver("570.25", false), Some("12.6"));
+        assert_eq!(cuda_from_driver("560.28.03", false), Some("12.6"));
+        assert_eq!(cuda_from_driver("560.28.02", false), Some("11.8"));
+        assert_eq!(cuda_from_driver("535.183.01", false), Some("11.8"));
+        assert_eq!(cuda_from_driver("520.61.05", false), Some("11.8"));
+        assert_eq!(cuda_from_driver("515.105.01", false), None);
+        // 认不出
+        assert_eq!(cuda_from_driver("", true), None);
+        assert_eq!(cuda_from_driver("N/A", false), None);
+        // GTX 1660 + 621.40 驱动：推出 13.0，不再落到 CPU 版
+        assert_ne!(torch_variant(Some(&gpu(cuda_from_driver("621.40", true).unwrap()))), "cpu");
     }
 
     #[test]
