@@ -766,6 +766,8 @@ impl Predictor {
         if let Some(mut s) = self.proc.lock().take() {
             let _ = writeln!(s.stdin, "{{\"cmd\":\"quit\"}}");
             let _ = s.child.kill();
+            // 等进程真正退出：重装训练环境时 python.exe 还没释放会覆盖不了
+            let _ = s.child.wait();
         }
     }
 

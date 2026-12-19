@@ -544,13 +544,42 @@ pub async fn save_settings(rt: State<'_, Runtime>, settings: Settings) -> AppRes
 
 #[tauri::command]
 pub async fn env_install(app: AppHandle, variant: String) -> AppResult<()> {
+    free_env_for_install(&app)?;
     env_task(app, move |rt, log, progress, step| rt.install(&variant, log, progress, step)).await
 }
 
 /// 只补装环境里缺的组件
 #[tauri::command]
 pub async fn env_repair(app: AppHandle) -> AppResult<()> {
+    free_env_for_install(&app)?;
     env_task(app, |rt, log, progress, step| rt.install_missing(log, progress, step)).await
+}
+
+/// 安装前不能还有进程在用训练环境里的 python.exe（Windows 上被占用就覆盖不了，报「拒绝访问」）：
+/// 训练、批量预标注在跑就不装，让用户先停；常驻推理进程（AI 辅助、协作成员的 AI 辅助也走它）、实时验证、误报测试直接停掉
+fn free_env_for_install(app: &AppHandle) -> AppResult<()> {
+    let busy = busy_of(app);
+    if let Some(reason) = install_blocker(&busy) {
+        return Err(msg(reason));
+    }
+    app.state::<Predictor>().shutdown();
+    app.state::<Arc<deploy::Live>>().stop();
+    LIVE_ON.store(0, Ordering::Relaxed);
+    app.state::<evaltools::FpTest>().stop();
+    Ok(())
+}
+
+/// 哪些任务在跑时不能装训练环境（返回给用户看的原因）
+fn install_blocker(busy: &BusyTasks) -> Option<String> {
+    if busy.installing {
+        Some(t!("已经在安装了"))
+    } else if busy.training.is_some() {
+        Some(t!("正在训练，请先停止训练再安装训练环境"))
+    } else if busy.prelabel {
+        Some(t!("正在批量预标注，请等它结束或先停止，再安装训练环境"))
+    } else {
+        None
+    }
 }
 
 /// 取消正在进行的安装
@@ -928,7 +957,7 @@ impl Drop for BusyGuard {
     }
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, Default)]
 #[serde(rename_all = "camelCase")]
 pub struct BusyTasks {
     /// 正在训练的记录 id
@@ -1765,4 +1794,20 @@ pub async fn open_file(path: String) -> AppResult<()> {
     #[cfg(not(any(target_os = "windows", target_os = "macos")))]
     let r = std::process::Command::new("xdg-open").arg(p).spawn();
     r.map(|_| ()).map_err(|e| msg(t!("打不开这个文件：{path}", path = e)))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn install_blocked_by_training_and_prelabel() {
+        assert!(install_blocker(&BusyTasks::default()).is_none());
+        // 实时验证、协作、视频采集不拦：安装前会停掉或者用不到 Python
+        let ok = BusyTasks { live: true, share: true, stream: true, video: true, ..Default::default() };
+        assert!(install_blocker(&ok).is_none());
+        assert!(install_blocker(&BusyTasks { training: Some(3), ..Default::default() }).is_some());
+        assert!(install_blocker(&BusyTasks { prelabel: true, ..Default::default() }).is_some());
+        assert!(install_blocker(&BusyTasks { installing: true, ..Default::default() }).is_some());
+    }
 }

@@ -52,6 +52,7 @@ impl Live {
             let _ = p.stdin.flush();
             std::thread::sleep(std::time::Duration::from_millis(300));
             let _ = p.child.kill();
+            let _ = p.child.wait();
         }
     }
 
