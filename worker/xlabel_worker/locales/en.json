@@ -101,6 +101,7 @@
   "模板匹配": "template matching",
   "没有检测到可用的 NVIDIA 显卡，改用 CPU 训练": "No usable NVIDIA GPU detected, training on CPU instead",
   "显存不够，批大小从 {batch} 自动调到 {new}，从头重新训练": "Not enough GPU memory. Batch size automatically reduced from {batch} to {new}, restarting training from scratch",
+  "显存或内存不够，批大小从 {batch} 自动调到 {new}，接着上次的进度继续训练": "Not enough GPU or system memory. Batch size automatically reduced from {batch} to {new}, continuing from the last checkpoint",
   "设备：{device}，模型：{model}": "Device: {device}, model: {model}",
   "没有验证集，用训练集评估（指标会偏高）。建议划分出 10%~20% 作为验证集。": "No val set, evaluating on the training set (metrics will be optimistic). Split off 10%~20% as a val set.",
   "训练集 {train} 张，验证集 {val} 张，类别 {classes} 个": "Train set {train} images, val set {val} images, {classes} classes",

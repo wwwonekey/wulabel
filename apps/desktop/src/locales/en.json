@@ -646,6 +646,7 @@
   "显卡推理": "GPU inference",
   "显存不够报错时调小": "Lower it if you get out-of-memory errors",
   "显存不够，批大小已从 {was} 自动调到 {batch}，重新开始训练": "Not enough GPU memory. Batch size was reduced from {was} to {batch} automatically; training restarted",
+  "显存或内存不够，批大小已从 {was} 自动调到 {batch}，接着上次的进度继续训练": "Not enough GPU or system memory. Batch size was reduced from {was} to {batch} automatically; training continues from the last checkpoint",
   "显示新手引导": "Show getting started guide",
   "显示更多": "Show more",
   "智能选取 SAM (S)：点目标自动出轮廓，Shift+点击排除，拖动框选；Enter 采用、Esc 放弃": "Smart select SAM (S): click an object to get its outline, Shift+click to exclude, drag to box-select; Enter to accept, Esc to discard",

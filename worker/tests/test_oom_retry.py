@@ -50,6 +50,23 @@ class OomRetryTest(unittest.TestCase):
         seen, _ = self.run_with(fails=1, batch=4, err=RuntimeError("MPS backend out of memory (MPS allocated: 8 GB)"))
         self.assertEqual(seen, [4, 2])
 
+    def test_cpu_message(self):
+        # CPU 训练内存不够（Windows 的报错没有 out of memory 字样）
+        err = RuntimeError("DefaultCPUAllocator: not enough memory: you tried to allocate 471859200 bytes.")
+        seen, _ = self.run_with(fails=1, batch=4, err=err)
+        self.assertEqual(seen, [4, 2])
+
+    def test_is_oom(self):
+        self.assertTrue(train.is_oom(RuntimeError("CUDA out of memory. Tried to allocate 2.00 GiB")))
+        self.assertTrue(train.is_oom(RuntimeError(
+            "[enforce fail at alloc_cpu.cpp:121] data. DefaultCPUAllocator: not enough memory: you tried to allocate 471859200 bytes.")))
+        self.assertTrue(train.is_oom(RuntimeError(
+            "[enforce fail at alloc_cpu.cpp:83] err == 0. DefaultCPUAllocator: can't allocate memory: you tried to allocate 471859200 bytes. "
+            "Error code 12 (Cannot allocate memory)")))
+        self.assertTrue(train.is_oom(MemoryError()))
+        self.assertFalse(train.is_oom(RuntimeError("训练集是空的")))
+        self.assertFalse(train.is_oom(ValueError("not enough memory")))
+
 
 if __name__ == "__main__":
     unittest.main()

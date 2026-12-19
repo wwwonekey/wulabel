@@ -646,6 +646,7 @@
   "显卡推理": "Inferensi GPU",
   "显存不够报错时调小": "Turunkan jika muncul error memori tidak cukup",
   "显存不够，批大小已从 {was} 自动调到 {batch}，重新开始训练": "Memori GPU tidak cukup. Ukuran batch otomatis diturunkan dari {was} ke {batch}; pelatihan dimulai ulang",
+  "显存或内存不够，批大小已从 {was} 自动调到 {batch}，接着上次的进度继续训练": "Memori GPU atau sistem tidak cukup. Ukuran batch otomatis diturunkan dari {was} ke {batch}; pelatihan dilanjutkan dari checkpoint terakhir",
   "显示新手引导": "Tampilkan panduan pemula",
   "显示更多": "Tampilkan lebih banyak",
   "智能选取 SAM (S)：点目标自动出轮廓，Shift+点击排除，拖动框选；Enter 采用、Esc 放弃": "Pilih cerdas SAM (S): klik objek untuk mendapatkan konturnya, Shift+klik untuk mengecualikan, seret untuk memilih dengan kotak; Enter untuk menerima, Esc untuk membatalkan",

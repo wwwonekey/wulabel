@@ -512,8 +512,10 @@ fn launch(p: Arc<Project>, jobs: Arc<Jobs>, id: i64, dir: PathBuf, mut cmd: std:
                 }
                 Some("batch") => {
                     // 显存不够自动调小了批大小：训练记录里改成实际用的，原来设的另存一份
-                    // 会从头重训，上一次的提示作废（预训练权重的提示重训时会再发）
-                    let _ = fs::remove_file(dir.join("warnings.jsonl"));
+                    // 从头重训时上一次的提示作废（预训练权重的提示重训时会再发）；从断点接着训的保留
+                    if ev["resumed"] != true {
+                        let _ = fs::remove_file(dir.join("warnings.jsonl"));
+                    }
                     if let Some(b) = ev["batch"].as_u64() {
                         let conn = p.conn.lock();
                         let saved: Option<String> =

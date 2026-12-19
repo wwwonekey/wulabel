@@ -646,6 +646,7 @@
   "显卡推理": "Inferência na GPU",
   "显存不够报错时调小": "Diminua se der erro de falta de memória de GPU",
   "显存不够，批大小已从 {was} 自动调到 {batch}，重新开始训练": "Memória de GPU insuficiente. O tamanho do lote foi reduzido automaticamente de {was} para {batch} e o treinamento recomeçou",
+  "显存或内存不够，批大小已从 {was} 自动调到 {batch}，接着上次的进度继续训练": "Memória de GPU ou do sistema insuficiente. O tamanho do lote foi reduzido automaticamente de {was} para {batch} e o treinamento continua do último ponto de controle",
   "显示新手引导": "Mostrar guia de introdução",
   "显示更多": "Mostrar mais",
   "智能选取 SAM (S)：点目标自动出轮廓，Shift+点击排除，拖动框选；Enter 采用、Esc 放弃": "Seleção inteligente SAM (S): clique no objeto para gerar o contorno, Shift+clique para excluir, arraste para selecionar com caixa; Enter para aceitar, Esc para descartar",

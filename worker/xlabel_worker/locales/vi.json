@@ -101,6 +101,7 @@
   "模板匹配": "so khớp mẫu",
   "没有检测到可用的 NVIDIA 显卡，改用 CPU 训练": "Không phát hiện GPU NVIDIA khả dụng, chuyển sang huấn luyện bằng CPU",
   "显存不够，批大小从 {batch} 自动调到 {new}，从头重新训练": "Không đủ bộ nhớ GPU, kích thước batch tự động giảm từ {batch} xuống {new}, huấn luyện lại từ đầu",
+  "显存或内存不够，批大小从 {batch} 自动调到 {new}，接着上次的进度继续训练": "Không đủ bộ nhớ GPU hoặc RAM, kích thước batch đã tự động giảm từ {batch} xuống {new}, tiếp tục huấn luyện từ lần trước",
   "设备：{device}，模型：{model}": "Thiết bị: {device}, mô hình: {model}",
   "没有验证集，用训练集评估（指标会偏高）。建议划分出 10%~20% 作为验证集。": "Không có tập kiểm định, đánh giá bằng tập huấn luyện (chỉ số sẽ cao hơn thực tế). Nên chia 10%~20% làm tập kiểm định.",
   "训练集 {train} 张，验证集 {val} 张，类别 {classes} 个": "Tập huấn luyện {train} ảnh, tập kiểm định {val} ảnh, {classes} lớp",

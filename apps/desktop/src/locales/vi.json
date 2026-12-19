@@ -646,6 +646,7 @@
   "显卡推理": "Suy luận bằng GPU",
   "显存不够报错时调小": "Giảm xuống nếu báo lỗi thiếu bộ nhớ GPU",
   "显存不够，批大小已从 {was} 自动调到 {batch}，重新开始训练": "Không đủ bộ nhớ GPU, kích thước batch đã tự động giảm từ {was} xuống {batch}, bắt đầu huấn luyện lại",
+  "显存或内存不够，批大小已从 {was} 自动调到 {batch}，接着上次的进度继续训练": "Không đủ bộ nhớ GPU hoặc RAM, kích thước batch đã tự động giảm từ {was} xuống {batch}, tiếp tục huấn luyện từ lần trước",
   "显示新手引导": "Hiện hướng dẫn cho người mới",
   "显示更多": "Hiện thêm",
   "智能选取 SAM (S)：点目标自动出轮廓，Shift+点击排除，拖动框选；Enter 采用、Esc 放弃": "Chọn thông minh SAM (S): nhấp vào đối tượng để tự tạo đường viền, Shift+nhấp để loại trừ, kéo để chọn bằng khung; Enter để nhận, Esc để bỏ",

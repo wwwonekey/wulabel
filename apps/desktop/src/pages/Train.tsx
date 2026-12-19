@@ -349,7 +349,12 @@ export default function Train({ project }: { project: ProjectInfo }) {
       }
       else if (ty === "metric" || ty === "log" || ty === "error" || ty === "warn") loadDetail(runId);
       else if (ty === "batch") {
-        message.warning(t("显存不够，批大小已从 {was} 自动调到 {batch}，重新开始训练", { was: event.was as number, batch: event.batch as number }));
+        const n = { was: event.was as number, batch: event.batch as number };
+        message.warning(
+          event.resumed
+            ? t("显存或内存不够，批大小已从 {was} 自动调到 {batch}，接着上次的进度继续训练", n)
+            : t("显存不够，批大小已从 {was} 自动调到 {batch}，重新开始训练", n),
+        );
         loadRuns();
         loadDetail(runId);
       }

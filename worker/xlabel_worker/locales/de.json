@@ -101,6 +101,7 @@
   "模板匹配": "Template-Matching",
   "没有检测到可用的 NVIDIA 显卡，改用 CPU 训练": "Keine nutzbare NVIDIA-Grafikkarte gefunden, Training auf der CPU",
   "显存不够，批大小从 {batch} 自动调到 {new}，从头重新训练": "Nicht genug GPU-Speicher. Batchgröße automatisch von {batch} auf {new} reduziert, Training startet von vorn",
+  "显存或内存不够，批大小从 {batch} 自动调到 {new}，接着上次的进度继续训练": "Nicht genug GPU- oder Arbeitsspeicher. Die Batchgröße wurde automatisch von {batch} auf {new} reduziert; das Training wird ab dem letzten Checkpoint fortgesetzt",
   "设备：{device}，模型：{model}": "Gerät: {device}, Modell: {model}",
   "没有验证集，用训练集评估（指标会偏高）。建议划分出 10%~20% 作为验证集。": "Kein Validierungsset, Evaluierung mit dem Trainingsset (Metriken fallen zu hoch aus). Teilen Sie 10%~20% als Validierungsset ab.",
   "训练集 {train} 张，验证集 {val} 张，类别 {classes} 个": "Trainingsset {train} Bilder, Validierungsset {val} Bilder, {classes} Klassen",
