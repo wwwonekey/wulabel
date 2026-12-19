@@ -924,7 +924,7 @@ pub fn result_to_annotations(r: &PredResult, conf: f64, source: &str) -> Vec<Ann
     r.boxes.iter().map(|b| ann(b.label_id, "bbox", serde_json::json!([b.x, b.y, b.w, b.h]), b.score)).collect()
 }
 
-/// 同 result_to_annotations，但按项目任务转换只有框的结果（文本提示、巡瞳 AI 只给框）：
+/// 同 result_to_annotations，但按项目任务转换只有框的结果（文本提示、AI 平台只给框）：
 /// 分割项目把框变成矩形轮廓，关键点项目变成还没点关键点的目标
 pub fn task_annotations(p: &Project, r: &PredResult, conf: f64, source: &str) -> AppResult<Vec<Annotation>> {
     let boxes_only = r.polys.is_empty() && r.poses.is_empty() && r.tags.is_empty() && !r.boxes.is_empty();
@@ -1268,7 +1268,7 @@ pub struct PrelabelResult {
     pub boxes: usize,
 }
 
-/// 批量预标注的停止开关（模型、文本提示、巡瞳 AI 共用）：每批之间检查，已经标好的保留
+/// 批量预标注的停止开关（模型、文本提示、AI 平台共用）：每批之间检查，已经标好的保留
 static PRELABEL_STOP: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
 pub fn prelabel_stop(on: bool) {

@@ -3,13 +3,12 @@ import { Alert, App, Button, Descriptions, Input, Progress, Radio, Select, Space
 import { CheckCircleOutlined, FolderOpenOutlined, ReloadOutlined, ThunderboltOutlined, ToolOutlined } from "@ant-design/icons";
 import { open } from "@tauri-apps/plugin-dialog";
 import { listen } from "@tauri-apps/api/event";
-import { AiModel, api, appApi, EnvStatus, EnvStep, errText, OPEN_FEEDBACK_EVENT, SpeedResult, UpdateInfo, XtAccount } from "../api";
+import { api, appApi, EnvStatus, EnvStep, errText, OPEN_FEEDBACK_EVENT, SpeedResult, UpdateInfo } from "../api";
 import { prefs, useApp } from "../store";
 import UpdateModal from "../components/UpdateModal";
 import LlmProviders from "../components/LlmProviders";
 import { LANGS, langSetting, setLangSetting, systemLang, t, type Lang } from "../i18n";
 import { setThemeSetting, themeSetting, type ThemeSetting } from "../theme";
-import { setXuntongEnabled, xuntongEnabled } from "../features";
 
 /** 把译文里的 {key} 换成一个元素（比如加粗的部分） */
 const fill = (s: string, key: string, node: ReactNode) => {
@@ -170,7 +169,6 @@ const VARIANTS = [
 ];
 
 export default function Settings() {
-  const [xtOn, setXtOn] = useState(xuntongEnabled());
   const { message, modal } = App.useApp();
   const [st, setSt] = useState<EnvStatus | null>(null);
   const [loading, setLoading] = useState(false);
@@ -192,13 +190,6 @@ export default function Settings() {
   const [root, setRoot] = useState("");
   const [speed, setSpeed] = useState<SpeedResult | null>(null);
   const [testing, setTesting] = useState(false);
-  const [aiUrl, setAiUrl] = useState("");
-  const [aiKey, setAiKey] = useState("");
-  const [aiTesting, setAiTesting] = useState(false);
-  /** 巡瞳 AI 连接状态：一直显示在设置里，不只是一闪而过的提示 */
-  const [aiStatus, setAiStatus] = useState<
-    { state: "unset" } | { state: "testing" } | { state: "ok"; models: AiModel[]; at: Date } | { state: "error"; text: string; at: Date } | null
-  >(null);
   const logBox = useRef<HTMLDivElement>(null);
 
   const load = useCallback(
@@ -211,8 +202,6 @@ export default function Settings() {
         setUvPath(s.settings.uv ?? "");
         setFfmpegPath(s.settings.ffmpeg ?? "");
         setRoot(s.settings.envRoot ?? "");
-        setAiUrl(s.settings.aiUrl ?? "");
-        setAiKey(s.settings.aiKey ?? "");
         setInstalling(s.installing);
       } catch (e) {
         message.error(errText(e));
@@ -414,59 +403,6 @@ export default function Settings() {
       await load(true);
     } catch (e) {
       message.error(errText(e));
-    }
-  };
-
-  /** 调一次 /v1/models 验证 Key，结果常驻显示 */
-  const testAi = useCallback(async () => {
-    setAiStatus({ state: "testing" });
-    try {
-      const ms = await api.aiModels();
-      setAiStatus({ state: "ok", models: ms, at: new Date() });
-      // 账号名、套餐、额度（平台不支持时是 null）
-      api
-        .xtAccount()
-        .then(setAccount)
-        .catch(() => setAccount(null));
-      return true;
-    } catch (e) {
-      setAiStatus({ state: "error", text: errText(e), at: new Date() });
-      return false;
-    }
-  }, []);
-
-  // 打开设置页时，填过 Key 就自动测一次
-  const autoTested = useRef(false);
-  useEffect(() => {
-    if (!st || autoTested.current) return;
-    autoTested.current = true;
-    if (st.settings.aiKey) testAi();
-    else setAiStatus({ state: "unset" });
-  }, [st, testAi]);
-
-  // ---------- 巡瞳账号 ----------
-
-  const [account, setAccount] = useState<XtAccount | null>(null);
-  const [showUrl, setShowUrl] = useState(false);
-
-  /** 保存巡瞳 AI 设置并测试连接 */
-  const saveAi = async () => {
-    if (!st) return;
-    setAiTesting(true);
-    try {
-      await api.saveSettings({ ...st.settings, aiUrl: aiUrl.trim() || null, aiKey: aiKey.trim() || null });
-      await load(false);
-      if (aiKey.trim()) {
-        if (await testAi()) message.success(t("巡瞳 AI 连接成功"));
-        else message.error(t("巡瞳 AI 连接失败，原因见下方"));
-      } else {
-        setAiStatus({ state: "unset" });
-        message.success(t("已保存（没有填 API Key）"));
-      }
-    } catch (e) {
-      message.error(errText(e));
-    } finally {
-      setAiTesting(false);
     }
   };
 
@@ -685,112 +621,6 @@ export default function Settings() {
       </div>
 
       {st && <LlmProviders settings={st.settings} onSaved={() => load(false)} />}
-
-      <div className="card" style={{ marginBottom: 16 }}>
-        <div className="row" style={{ justifyContent: "space-between", marginBottom: xtOn ? 8 : 0 }}>
-          <h2 style={{ fontSize: 15, margin: 0 }}>{t("巡瞳 AI")}</h2>
-          <Switch
-            checked={xtOn}
-            onChange={(v) => {
-              setXtOn(v);
-              setXuntongEnabled(v);
-            }}
-          />
-        </div>
-        {!xtOn && (
-          <div className="dim" style={{ fontSize: 12 }}>
-            {t("巡瞳 AI 是国内的 AI 识别平台，和上面的第三方 AI 一样填 Key 使用，另外还有上传模型、拉取告警图片、官方中转。打开后，标注、数据、部署、协作页会出现相关功能。")}
-          </div>
-        )}
-        {xtOn && (
-          <>
-        <p className="muted" style={{ marginTop: 0 }}>
-          {t("填巡瞳 AI 的 API Key 后可以：标注页用巡瞳 AI 自动标注（专用模型批量标注很快，也可以用大模型或按项目类别识别）、和 AI 聊识别规则；部署页把模型上传到巡瞳平台；数据页拉取平台的告警图片；协作用「巡瞳官方中转」让外网成员连进来。识别、聊天会消耗账号的额度。")}
-        </p>
-        <Space direction="vertical" style={{ width: "100%" }}>
-          {aiStatus?.state === "ok" && (
-            <Alert
-              type="success"
-              showIcon
-              message={
-                <span>
-                  {account?.name ? <>{t("已连接")}<b> {account.name}</b></> : t("已连接，可以使用")}
-                  {account?.plan && <Tag style={{ marginLeft: 8 }}>{account.plan}</Tag>}
-                  <span className="dim" style={{ fontSize: 12, marginLeft: 8 }}>
-                    {t("{time} 检查", { time: aiStatus.at.toLocaleTimeString() })}
-                  </span>
-                </span>
-              }
-              description={
-                <div>
-                  {account?.quota && account.quota.length > 0 && (
-                    <div style={{ marginBottom: 6 }}>
-                      {account.quota.map((q) => (
-                        <span key={q.name} style={{ marginRight: 16 }}>
-                          {t("{name}：剩", { name: q.name })} <b>{q.total == null ? t("不限") : Math.max(0, q.total - (q.used ?? 0))}</b>
-                          {q.total != null && ` / ${q.total}`} {q.unit ?? ""}
-                          {q.expiresAt ? <span className="dim" style={{ fontSize: 12 }}>{t("（{date} 到期）", { date: new Date(q.expiresAt).toLocaleDateString() })}</span> : null}
-                        </span>
-                      ))}
-                    </div>
-                  )}
-                  {account?.plan === "未开通套餐" && (
-                    <div style={{ marginBottom: 6, color: "var(--warn)" }}>{t("账号还没有开通套餐，识别会失败，请先到巡瞳 AI 开通。")}</div>
-                  )}
-                  <div style={{ marginBottom: 4 }}>{t("可用的识别方式（在标注页「AI 辅助 → AI 平台」里选）：")}</div>
-                  <Space size={[4, 4]} wrap>
-                    {aiStatus.models.map((m) => (
-                      <Tag key={m.code} color={m.code === "classes" || m.code === "llm" ? "blue" : undefined}>
-                        {m.name}
-                      </Tag>
-                    ))}
-                  </Space>
-                  <div style={{ marginTop: 8 }}>
-                    <Button size="small" onClick={testAi}>
-                      {t("刷新")}
-                    </Button>
-                  </div>
-                </div>
-              }
-            />
-          )}
-          {aiStatus?.state === "testing" && <Alert type="info" showIcon message={t("正在连接巡瞳 AI…")} />}
-          {aiStatus?.state === "error" && (
-            <Alert
-              type="error"
-              showIcon
-              message={t("连接失败（{time} 检查）", { time: aiStatus.at.toLocaleTimeString() })}
-              description={
-                <div>
-                  <div>{aiStatus.text}</div>
-                  <div className="dim" style={{ fontSize: 12, marginTop: 4 }}>
-                    {t("请检查 Key 是否完整复制（以 sk-live- 开头）、在巡瞳控制台里是否启用、有没有设 IP 白名单。")}
-                  </div>
-                </div>
-              }
-            />
-          )}
-          <Input.Password addonBefore="API Key" value={aiKey} placeholder={t("sk-live-…（在巡瞳 AI 控制台的「API Key」页创建）")} onChange={(e) => setAiKey(e.target.value)} />
-          {showUrl && (
-            <Input addonBefore={t("平台地址")} value={aiUrl} placeholder={t("留空就是 https://xuntongai.com（私有化部署时填自己的地址）")} onChange={(e) => setAiUrl(e.target.value)} />
-          )}
-          <Space wrap>
-            <Button type="primary" loading={aiTesting} onClick={saveAi}>
-              {t("保存并测试连接")}
-            </Button>
-            <a style={{ fontSize: 12 }} onClick={() => api.openUrl(aiUrl.trim() || "https://xuntongai.com").catch(() => {})}>
-              {t("没有 Key？打开巡瞳 AI")}
-            </a>
-            {!showUrl && (
-              <a style={{ fontSize: 12 }} onClick={() => setShowUrl(true)}>
-                {t("高级：私有化部署的平台地址")}
-              </a>
-            )}
-          </Space>
-        </Space>
-          </>
-        )}
-      </div>
 
       <div className="card">
         <h2 style={{ fontSize: 15, marginTop: 0 }}>{t("使用已有的 Python 环境（高级）")}</h2>

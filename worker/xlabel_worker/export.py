@@ -56,7 +56,7 @@ def _det_keys(key: str) -> list[str]:
 
 def _det_outputs(key: str) -> str:
     return SEG_OUTPUTS if models.is_seg(key) else POSE_OUTPUTS if models.is_pose(key) else DET_OUTPUTS
-# YOLOX 的固定尺寸导出用官方格式：没有 NMS，适合 TensorRT / RKNN 等边缘设备，巡瞳平台的 yolox 解码也认这个格式
+# YOLOX 的固定尺寸导出用官方格式：没有 NMS，适合 TensorRT / RKNN 等边缘设备
 YOLOX_OUTPUTS = tr("output [1, N, 5+类别数]，YOLOX 官方格式（已解码）：每行 cx, cy, w, h（输入尺寸上的像素）、目标分数 obj、各类别分数；最终分数 = obj × 类别分数，过滤后按类别做 NMS（模型里没有 NMS）")
 
 

@@ -1,4 +1,4 @@
-//! 在线协作：主机主动连中转服务器（自建，或巡瞳官方中转），外网的成员访问中转的地址，
+//! 在线协作：主机主动连自建的中转服务器，外网的成员访问中转的地址，
 //! 中转把请求通过这条连接转给主机，主机在本地处理后回过去。主机不用公网 IP、不用改路由器。
 //!
 //! 协议（和 relay/wulabel_relay.py 对应，每条都是一个 JSON 文本消息）：
@@ -16,14 +16,12 @@ use base64::engine::general_purpose::STANDARD as B64;
 use base64::Engine;
 use futures_util::{SinkExt, StreamExt};
 use serde_json::{json, Value};
-use tauri::Manager;
 use tokio::sync::mpsc;
 use tokio_tungstenite::tungstenite::client::IntoClientRequest;
 use tokio_tungstenite::tungstenite::http::HeaderValue;
 use tokio_tungstenite::tungstenite::Message as TMessage;
 use tower::ServiceExt;
 
-use crate::runtime::Runtime;
 use crate::share::{self, Hub, RelayStatus};
 use crate::t;
 
@@ -35,12 +33,11 @@ fn set_state(hub: &Hub, state: &str, url: &str, error: &str) {
     hub.emit_status();
 }
 
-/// 中转地址和鉴权：自建中转用密钥，官方中转用巡瞳 API Key
+/// 中转地址和鉴权（自建中转用密钥）
 fn endpoint(hub: &Hub) -> Result<(String, String), String> {
     let o = hub.opts.lock().clone();
     let (base, auth) = match o.mode.as_str() {
         "relay" => (o.relay_url.clone(), o.relay_secret.clone()),
-        "xuntong" => (o.xuntong_relay_url.clone(), hub.app.state::<Runtime>().settings().ai_key.unwrap_or_default()),
         _ => return Err(t!("没有开在线模式")),
     };
     let mut base = base.trim().to_string();

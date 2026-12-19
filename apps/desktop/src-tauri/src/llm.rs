@@ -17,7 +17,7 @@ use crate::error::{msg, AppError, AppResult};
 use crate::runtime::Runtime;
 use crate::t;
 
-/// 模型编码的前缀：oai:{服务商 id}（和巡瞳的模型编码区分开）
+/// 模型编码的前缀：oai:{服务商 id}
 pub const PREFIX: &str = "oai:";
 
 /// 设置里的一个第三方 AI 服务
@@ -58,14 +58,15 @@ pub fn models(rt: &Runtime) -> Vec<AiModel> {
             code: format!("{PREFIX}{}", p.id),
             name: if p.name.trim().is_empty() { p.model.trim().to_string() } else { format!("{} · {}", p.name.trim(), p.model.trim()) },
             description: t!("把图片和项目类别发给这个大模型，按类别画框。框准不准要看模型，先在一张图上试"),
-            provider: "llm".into(),
         })
         .collect()
 }
 
-/// 模型编码是第三方 AI 的，返回对应的服务商设置；不是的返回 None（交给巡瞳）
-pub fn provider_of(rt: &Runtime, model: &str) -> AppResult<Option<LlmProvider>> {
-    let Some(id) = model.strip_prefix(PREFIX) else { return Ok(None) };
+/// 模型编码对应的服务商设置
+pub fn provider(rt: &Runtime, model: &str) -> AppResult<LlmProvider> {
+    let Some(id) = model.strip_prefix(PREFIX) else {
+        return Err(msg(t!("先到「设置 → 第三方 AI」添加 AI 服务，再在这里选择")));
+    };
     let p = rt
         .settings()
         .llm_providers
@@ -75,7 +76,7 @@ pub fn provider_of(rt: &Runtime, model: &str) -> AppResult<Option<LlmProvider>> 
     if !p.ready() {
         return Err(msg(t!("「{name}」还没填完：要填接口地址和模型名（设置 → 第三方 AI）", name = p.label())));
     }
-    Ok(Some(p))
+    Ok(p)
 }
 
 // ---------- 调接口 ----------
@@ -425,7 +426,6 @@ mod tests {
         let rules = Rules {
             instructions: "只标戴在头上的".into(),
             classes: vec![ClassRule { id: 1, name: "安全帽".into(), prompt: "hard hat".into(), description: "黄色或白色".into() }],
-            rule_set: String::new(),
         };
         let p = prompt(&rules, "yxyx1000", 100.0, 100.0);
         assert!(p.contains("- \"安全帽\": 黄色或白色 (also known as: hard hat)"));

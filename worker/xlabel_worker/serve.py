@@ -235,7 +235,7 @@ class Predictor:
         emit("done", count=n)
 
     def sam_boxes(self, req: dict):
-        """把已有的框（文本提示、巡瞳 AI 等给的）用 SAM 转成分割轮廓"""
+        """把已有的框（文本提示、AI 平台等给的）用 SAM 转成分割轮廓"""
         n = 0
         for it in req["images"]:
             try:
