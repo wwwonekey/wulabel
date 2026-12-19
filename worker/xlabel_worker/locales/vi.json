@@ -147,5 +147,8 @@
   "评估没有完成：{e}": "Đánh giá chưa xong: {e}",
   "没有验证集或测试集，没法评估。到「训练」页点「查看和调整」分出验证集，再评估": "Không có tập kiểm định hoặc tập kiểm tra, không thể đánh giá. Vào trang “Huấn luyện”, nhấn “Xem và điều chỉnh” để chia tập kiểm định rồi đánh giá lại",
   "没有验证集，用训练集算分数（分数偏高，说明不了模型好坏）。可以在「训练」页点「查看和调整」分出 10%~20% 作为验证集。": "Không có tập kiểm định, dùng tập huấn luyện để tính điểm (điểm cao hơn thực tế, không nói lên được mô hình tốt hay xấu). Có thể vào trang “Huấn luyện”, nhấn “Xem và điều chỉnh” để chia 10%~20% làm tập kiểm định.",
-  "先在图上框几个示例": "Hãy khoanh vài mẫu trên ảnh trước"
+  "先在图上框几个示例": "Hãy khoanh vài mẫu trên ảnh trước",
+  "这张显卡（{gpu}）用半精度训练容易算出异常值，已改用全精度训练": "GPU này ({gpu}) dễ tạo giá trị bất thường khi huấn luyện bán chính xác, đã chuyển sang toàn chính xác",
+  "之前半精度训练出现过异常损失，这次直接用全精度训练": "Lần trước huấn luyện bán chính xác bị loss bất thường, lần này dùng toàn chính xác",
+  "半精度训练连续 {n} 批出现异常损失，已改用全精度接着训练": "Huấn luyện bán chính xác bị loss bất thường {n} lô liên tiếp, đã chuyển sang toàn chính xác và tiếp tục huấn luyện"
 }

@@ -147,5 +147,8 @@
   "评估没有完成：{e}": "Evaluation didn't finish: {e}",
   "没有验证集或测试集，没法评估。到「训练」页点「查看和调整」分出验证集，再评估": "No val or test set, so it can't be evaluated. On the \"Train\" page, click \"View and adjust\" to split off a val set, then evaluate",
   "没有验证集，用训练集算分数（分数偏高，说明不了模型好坏）。可以在「训练」页点「查看和调整」分出 10%~20% 作为验证集。": "No val set, so scores are computed on the training set (they will be too high and can't tell whether the model is good). On the \"Train\" page, click \"View and adjust\" to set aside 10%–20% as a val set.",
-  "先在图上框几个示例": "Draw a few examples on the image first"
+  "先在图上框几个示例": "Draw a few examples on the image first",
+  "这张显卡（{gpu}）用半精度训练容易算出异常值，已改用全精度训练": "This GPU ({gpu}) tends to produce invalid values with half-precision training. Switched to full precision.",
+  "之前半精度训练出现过异常损失，这次直接用全精度训练": "Half-precision training produced invalid losses before. Using full precision this time.",
+  "半精度训练连续 {n} 批出现异常损失，已改用全精度接着训练": "Half-precision training produced invalid losses for {n} batches in a row. Switched to full precision and continuing."
 }

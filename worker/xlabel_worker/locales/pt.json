@@ -147,5 +147,8 @@
   "评估没有完成：{e}": "A avaliação não terminou: {e}",
   "没有验证集或测试集，没法评估。到「训练」页点「查看和调整」分出验证集，再评估": "Sem conjunto de validação ou de teste, não é possível avaliar. Na página \"Treinar\", clique em \"Ver e ajustar\" para separar um conjunto de validação e avalie de novo",
   "没有验证集，用训练集算分数（分数偏高，说明不了模型好坏）。可以在「训练」页点「查看和调整」分出 10%~20% 作为验证集。": "Sem conjunto de validação, a pontuação é calculada no conjunto de treino (fica alta demais e não mostra se o modelo é bom). Na página \"Treinar\", clique em \"Ver e ajustar\" para separar 10%~20% como conjunto de validação.",
-  "先在图上框几个示例": "Desenhe alguns exemplos na imagem primeiro"
+  "先在图上框几个示例": "Desenhe alguns exemplos na imagem primeiro",
+  "这张显卡（{gpu}）用半精度训练容易算出异常值，已改用全精度训练": "Esta GPU ({gpu}) tende a gerar valores inválidos no treino em meia precisão. Mudado para precisão total.",
+  "之前半精度训练出现过异常损失，这次直接用全精度训练": "O treino em meia precisão gerou perdas inválidas antes. Desta vez será usada precisão total.",
+  "半精度训练连续 {n} 批出现异常损失，已改用全精度接着训练": "O treino em meia precisão gerou perdas inválidas em {n} lotes seguidos. Mudado para precisão total, o treino continua."
 }
