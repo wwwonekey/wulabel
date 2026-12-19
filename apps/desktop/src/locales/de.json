@@ -646,6 +646,7 @@
   "显卡推理": "GPU-Inferenz",
   "显存不够报错时调小": "Verringern, wenn Speicherfehler auftreten",
   "显存不够，批大小已从 {was} 自动调到 {batch}，重新开始训练": "Nicht genug GPU-Speicher. Die Batchgröße wurde automatisch von {was} auf {batch} reduziert; das Training startet neu",
+  "显存或内存不够，批大小已从 {was} 自动调到 {batch}，接着上次的进度继续训练": "Nicht genug GPU- oder Arbeitsspeicher. Die Batchgröße wurde automatisch von {was} auf {batch} reduziert; das Training wird ab dem letzten Checkpoint fortgesetzt",
   "显示新手引导": "Einführung anzeigen",
   "显示更多": "Mehr anzeigen",
   "智能选取 SAM (S)：点目标自动出轮廓，Shift+点击排除，拖动框选；Enter 采用、Esc 放弃": "Smart-Auswahl SAM (S): Objekt anklicken, um die Kontur zu erhalten, Shift+Klick zum Ausschließen, Ziehen für Rahmenauswahl; Enter übernimmt, Esc verwirft",
@@ -1969,5 +1970,7 @@
   "还没有能用的 AI 服务：到「设置 → 第三方 AI」添加（千问、豆包、Gemini、本机 Ollama 等）": "Noch kein KI-Dienst verfügbar. Fügen Sie einen unter Einstellungen → KI von Drittanbietern hinzu (Qwen, Doubao, Gemini, lokales Ollama usw.)",
   "成员可以用 AI 辅助（SAM 智能选取、模型预标注、文本提示、参考图提示，都在你的电脑上算）": "Mitglieder dürfen die KI-Unterstützung nutzen (SAM-Smart-Auswahl, Vorannotation per Modell, Text-Prompt, Bild-Prompt – alles wird auf Ihrem Rechner berechnet)",
   "AI 辅助新增「AI 平台」：在「设置 → 第三方 AI」填自己的 API Key，接通义千问、豆包、Gemini、OpenAI、本机 Ollama 等大模型，按项目类别和识别规则自动画框，单张按 P、批量预标注都能用。": "Die KI-Unterstützung bekommt die „KI-Plattform“: Mit Ihrem eigenen API-Key unter Einstellungen → KI von Drittanbietern verbinden Sie Qwen, Doubao, Gemini, OpenAI, ein lokales Ollama und weitere Modelle. Sie zeichnen Boxen nach den Projektklassen und Erkennungsregeln – per P für ein Bild oder als Stapel-Vorannotation.",
-  "去掉巡瞳 AI 相关功能（巡瞳自动标注、上传模型、拉取告警图片、巡瞳官方中转）。成员在外网时，协作请用自建中转。": "Die Xuntong-AI-Funktionen wurden entfernt (automatische Annotation mit Xuntong, Modell-Upload, Abruf von Alarmbildern, offizielles Xuntong-Relay). Für die Zusammenarbeit mit externen Mitgliedern ein eigenes Relay verwenden."
+  "去掉巡瞳 AI 相关功能（巡瞳自动标注、上传模型、拉取告警图片、巡瞳官方中转）。成员在外网时，协作请用自建中转。": "Die Xuntong-AI-Funktionen wurden entfernt (automatische Annotation mit Xuntong, Modell-Upload, Abruf von Alarmbildern, offizielles Xuntong-Relay). Für die Zusammenarbeit mit externen Mitgliedern ein eigenes Relay verwenden.",
+  "环境检测：有 NVIDIA 显卡但读不到 CUDA 版本时，按显卡驱动版本推荐 GPU 版训练环境，不再误推荐 CPU 版。之前因此装了 CPU 版的，到「设置」页选推荐的版本重新安装即可用显卡训练。": "Umgebungsprüfung: Ist eine NVIDIA-GPU vorhanden, aber die CUDA-Version nicht lesbar, wird die GPU-Trainingsumgebung jetzt anhand der Treiberversion empfohlen statt der CPU-Version. Wer deshalb die CPU-Version installiert hat, wählt unter Einstellungen die empfohlene Version und installiert neu, um auf der GPU zu trainieren.",
+  "训练时内存不够（包括用 CPU 训练）会自动把批大小减半再训；批大小选自动时按实际用的减半；中断后继续训练时内存不够，调小批大小接着上次的进度训，不用从头再来。": "Reicht beim Training der Speicher nicht (auch beim Training auf der CPU), wird die Batchgröße automatisch halbiert und erneut trainiert; bei automatischer Batchgröße wird die tatsächlich verwendete halbiert; reicht beim Fortsetzen eines unterbrochenen Trainings der Speicher nicht, geht es mit kleinerer Batchgröße ab dem letzten Checkpoint weiter, statt neu zu beginnen."
 }

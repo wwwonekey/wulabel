@@ -230,11 +230,21 @@ def save_resume(path: Path, state: dict) -> None:
     tmp.replace(path)
 
 
+_OOM_TEXT = (
+    "out of memory",  # CUDA、Apple MPS
+    "not enough memory",  # CPU（Windows）：DefaultCPUAllocator: not enough memory: you tried to allocate ...
+    "can't allocate memory",  # CPU（Linux / macOS）：DefaultCPUAllocator: can't allocate memory: ...
+)
+
+
 def is_oom(e: BaseException) -> bool:
     """显卡（CUDA / Apple MPS）或内存不够"""
     if isinstance(e, (torch.cuda.OutOfMemoryError, MemoryError)):
         return True
-    return isinstance(e, RuntimeError) and "out of memory" in str(e).lower()
+    if not isinstance(e, RuntimeError):
+        return False
+    s = str(e).lower()
+    return any(t in s for t in _OOM_TEXT)
 
 
 def free_memory() -> None:

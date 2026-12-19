@@ -101,6 +101,7 @@
   "模板匹配": "correspondance de modèle (template matching)",
   "没有检测到可用的 NVIDIA 显卡，改用 CPU 训练": "Aucun GPU NVIDIA utilisable détecté, entraînement sur CPU",
   "显存不够，批大小从 {batch} 自动调到 {new}，从头重新训练": "Mémoire GPU insuffisante. Taille de lot réduite automatiquement de {batch} à {new}, l'entraînement repart de zéro",
+  "显存或内存不够，批大小从 {batch} 自动调到 {new}，接着上次的进度继续训练": "Mémoire GPU ou système insuffisante. La taille de lot a été réduite automatiquement de {batch} à {new} ; l'entraînement reprend depuis le dernier point de contrôle",
   "设备：{device}，模型：{model}": "Appareil : {device}, modèle : {model}",
   "没有验证集，用训练集评估（指标会偏高）。建议划分出 10%~20% 作为验证集。": "Pas de jeu de validation : évaluation sur le jeu d'entraînement (métriques surestimées). Découpez 10%~20% des données en jeu de validation.",
   "训练集 {train} 张，验证集 {val} 张，类别 {classes} 个": "Jeu d'entraînement : {train} images, jeu de validation : {val} images, {classes} classes",

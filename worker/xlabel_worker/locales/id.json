@@ -101,6 +101,7 @@
   "模板匹配": "pencocokan templat",
   "没有检测到可用的 NVIDIA 显卡，改用 CPU 训练": "Tidak terdeteksi GPU NVIDIA yang dapat digunakan, beralih ke pelatihan dengan CPU",
   "显存不够，批大小从 {batch} 自动调到 {new}，从头重新训练": "Memori GPU tidak cukup. Ukuran batch otomatis diturunkan dari {batch} ke {new}, pelatihan diulang dari awal",
+  "显存或内存不够，批大小从 {batch} 自动调到 {new}，接着上次的进度继续训练": "Memori GPU atau sistem tidak cukup. Ukuran batch otomatis diturunkan dari {batch} ke {new}; pelatihan dilanjutkan dari checkpoint terakhir",
   "设备：{device}，模型：{model}": "Perangkat: {device}, model: {model}",
   "没有验证集，用训练集评估（指标会偏高）。建议划分出 10%~20% 作为验证集。": "Tidak ada set validasi, evaluasi memakai set latih (metrik akan terlalu tinggi). Sebaiknya bagi 10%~20% sebagai set validasi.",
   "训练集 {train} 张，验证集 {val} 张，类别 {classes} 个": "Set latih {train} gambar, set validasi {val} gambar, {classes} kelas",

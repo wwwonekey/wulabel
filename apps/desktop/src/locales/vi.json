@@ -646,6 +646,7 @@
   "显卡推理": "Suy luận bằng GPU",
   "显存不够报错时调小": "Giảm xuống nếu báo lỗi thiếu bộ nhớ GPU",
   "显存不够，批大小已从 {was} 自动调到 {batch}，重新开始训练": "Không đủ bộ nhớ GPU, kích thước batch đã tự động giảm từ {was} xuống {batch}, bắt đầu huấn luyện lại",
+  "显存或内存不够，批大小已从 {was} 自动调到 {batch}，接着上次的进度继续训练": "Không đủ bộ nhớ GPU hoặc RAM, kích thước batch đã tự động giảm từ {was} xuống {batch}, tiếp tục huấn luyện từ lần trước",
   "显示新手引导": "Hiện hướng dẫn cho người mới",
   "显示更多": "Hiện thêm",
   "智能选取 SAM (S)：点目标自动出轮廓，Shift+点击排除，拖动框选；Enter 采用、Esc 放弃": "Chọn thông minh SAM (S): nhấp vào đối tượng để tự tạo đường viền, Shift+nhấp để loại trừ, kéo để chọn bằng khung; Enter để nhận, Esc để bỏ",
@@ -1969,5 +1970,7 @@
   "还没有能用的 AI 服务：到「设置 → 第三方 AI」添加（千问、豆包、Gemini、本机 Ollama 等）": "Chưa có dịch vụ AI nào dùng được: vào “Cài đặt → AI bên thứ ba” để thêm (Qwen, Doubao, Gemini, Ollama trên máy…)",
   "成员可以用 AI 辅助（SAM 智能选取、模型预标注、文本提示、参考图提示，都在你的电脑上算）": "Thành viên có thể dùng hỗ trợ AI (chọn thông minh SAM, gán nhãn trước bằng mô hình, gợi ý bằng văn bản, gợi ý bằng ảnh mẫu, đều tính trên máy của bạn)",
   "AI 辅助新增「AI 平台」：在「设置 → 第三方 AI」填自己的 API Key，接通义千问、豆包、Gemini、OpenAI、本机 Ollama 等大模型，按项目类别和识别规则自动画框，单张按 P、批量预标注都能用。": "Hỗ trợ AI thêm “Nền tảng AI”: điền API Key của bạn ở “Cài đặt → AI bên thứ ba” để kết nối Qwen, Doubao, Gemini, OpenAI, Ollama trên máy và các mô hình lớn khác, tự vẽ khung theo lớp của dự án và quy tắc nhận diện; dùng được cả nhấn P cho từng ảnh lẫn gán nhãn trước hàng loạt.",
-  "去掉巡瞳 AI 相关功能（巡瞳自动标注、上传模型、拉取告警图片、巡瞳官方中转）。成员在外网时，协作请用自建中转。": "Đã bỏ các tính năng Xuntong AI (gán nhãn tự động bằng Xuntong, tải mô hình lên, lấy ảnh cảnh báo, trung chuyển chính thức của Xuntong). Cộng tác với thành viên ngoài mạng hãy dùng máy chủ trung chuyển tự dựng."
+  "去掉巡瞳 AI 相关功能（巡瞳自动标注、上传模型、拉取告警图片、巡瞳官方中转）。成员在外网时，协作请用自建中转。": "Đã bỏ các tính năng Xuntong AI (gán nhãn tự động bằng Xuntong, tải mô hình lên, lấy ảnh cảnh báo, trung chuyển chính thức của Xuntong). Cộng tác với thành viên ngoài mạng hãy dùng máy chủ trung chuyển tự dựng.",
+  "环境检测：有 NVIDIA 显卡但读不到 CUDA 版本时，按显卡驱动版本推荐 GPU 版训练环境，不再误推荐 CPU 版。之前因此装了 CPU 版的，到「设置」页选推荐的版本重新安装即可用显卡训练。": "Kiểm tra môi trường: khi có GPU NVIDIA nhưng không đọc được phiên bản CUDA, giờ sẽ đề xuất môi trường huấn luyện bản GPU theo phiên bản driver, không còn đề xuất nhầm bản CPU. Nếu trước đó đã cài bản CPU vì lý do này, vào trang Cài đặt, chọn phiên bản được đề xuất và cài lại để huấn luyện bằng GPU.",
+  "训练时内存不够（包括用 CPU 训练）会自动把批大小减半再训；批大小选自动时按实际用的减半；中断后继续训练时内存不够，调小批大小接着上次的进度训，不用从头再来。": "Khi huấn luyện thiếu bộ nhớ (kể cả huấn luyện bằng CPU), kích thước batch tự động giảm một nửa rồi huấn luyện lại; khi chọn batch tự động thì giảm một nửa giá trị thực tế đang dùng; khi tiếp tục huấn luyện sau khi bị gián đoạn mà thiếu bộ nhớ, sẽ giảm batch và tiếp tục từ lần trước, không phải làm lại từ đầu."
 }

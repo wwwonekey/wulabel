@@ -218,14 +218,58 @@ def _loss(trainer) -> float:
         return 0.0
 
 
+def _note_batch(trainer, state: dict) -> None:
+    """记下 Ultralytics 实际用的批大小（自动批大小时 CPU 上是 16，显存不够时它自己也可能调小过）"""
+    try:
+        b = int(getattr(trainer, "batch_size", 0) or 0)
+    except (TypeError, ValueError):
+        return
+    if b > 0:
+        state["batch_used"] = b
+
+
+def _used_batch(state: dict, batch: int) -> int:
+    """这次训练实际用的批大小：优先取训练过程里记下的；没记到时按设置的，自动（≤0）按 Ultralytics 的默认 16"""
+    used = int(state.get("batch_used") or 0)
+    if used > 0:
+        return used
+    return batch if batch > 0 else 16
+
+
+def _resume_takes_batch() -> bool:
+    """当前这版 Ultralytics 从断点继续时是否允许改批大小（8.1 前后加的，老版本会忽略、沿用断点里的值）"""
+    try:
+        import inspect
+
+        from ultralytics.engine.trainer import BaseTrainer
+
+        src = inspect.getsource(BaseTrainer.check_resume)
+    except Exception:
+        return False
+    return '"batch"' in src or "'batch'" in src
+
+
+def _resume_args(batch: int) -> dict:
+    """从断点继续的参数。设了批大小（含显存或内存不够自动调小后的）且这版 Ultralytics 允许改时一起传"""
+    args = {"resume": True}
+    if batch > 0 and _resume_takes_batch():
+        args["batch"] = batch
+    return args
+
+
 def _callbacks(model, out: Path, task: str, epochs: int, state: dict) -> None:
     stop_file = out / "STOP"
+
+    def on_pretrain_end(trainer):
+        _note_batch(trainer, state)
 
     def on_epoch_start(trainer):
         state["iter"] = 0
         state["t_epoch"] = time.time()
+        _note_batch(trainer, state)
 
     def on_batch_end(trainer):
+        _note_batch(trainer, state)
         if stop_file.exists():
             raise _Stop()
         state["iter"] = state.get("iter", 0) + 1
@@ -259,6 +303,7 @@ def _callbacks(model, out: Path, task: str, epochs: int, state: dict) -> None:
             f.write(json.dumps(line) + "\n")
         emit("metric", **line)
 
+    model.add_callback("on_pretrain_routine_end", on_pretrain_end)
     model.add_callback("on_train_epoch_start", on_epoch_start)
     model.add_callback("on_train_batch_end", on_batch_end)
     model.add_callback("on_fit_epoch_end", on_fit_epoch_end)
@@ -350,9 +395,10 @@ def run(cfg: dict) -> None:
         }
         args.update(extra)
         stopped = False
+        state.pop("batch_used", None)
         try:
             if resume:
-                model.train(resume=True)
+                model.train(**_resume_args(batch))
             else:
                 model.train(**args)
         except _Stop:
@@ -361,13 +407,20 @@ def run(cfg: dict) -> None:
         except Exception as e:  # noqa: BLE001
             from .train import free_memory, is_oom
 
-            if is_oom(e) and batch > 1 and not (out / "STOP").exists():
+            # 自动批大小（0）时按实际用的减半，不然 CPU 上用 16 爆内存也不会调
+            used = _used_batch(state, batch)
+            if is_oom(e) and used > 1 and not (out / "STOP").exists():
                 del model
                 free_memory()
-                new = max(1, batch // 2)
-                log(tr("显存不够，批大小从 {batch} 自动调到 {new}，从头重新训练", batch=batch, new=new))
-                emit("batch", batch=new, was=batch)
+                new = max(1, used // 2)
                 cfg["batch"] = new
+                if resume and _resume_takes_batch():
+                    # 从断点继续时调小批大小接着训，不丢已经训好的轮次
+                    log(tr("显存或内存不够，批大小从 {batch} 自动调到 {new}，接着上次的进度继续训练", batch=used, new=new))
+                    emit("batch", batch=new, was=used, resumed=True)
+                    continue
+                log(tr("显存不够，批大小从 {batch} 自动调到 {new}，从头重新训练", batch=used, new=new))
+                emit("batch", batch=new, was=used)
                 resume = False
                 shutil.rmtree(native, ignore_errors=True)
                 (out / "metrics.jsonl").unlink(missing_ok=True)

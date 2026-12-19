@@ -646,6 +646,7 @@
   "显卡推理": "Inferência na GPU",
   "显存不够报错时调小": "Diminua se der erro de falta de memória de GPU",
   "显存不够，批大小已从 {was} 自动调到 {batch}，重新开始训练": "Memória de GPU insuficiente. O tamanho do lote foi reduzido automaticamente de {was} para {batch} e o treinamento recomeçou",
+  "显存或内存不够，批大小已从 {was} 自动调到 {batch}，接着上次的进度继续训练": "Memória de GPU ou do sistema insuficiente. O tamanho do lote foi reduzido automaticamente de {was} para {batch} e o treinamento continua do último ponto de controle",
   "显示新手引导": "Mostrar guia de introdução",
   "显示更多": "Mostrar mais",
   "智能选取 SAM (S)：点目标自动出轮廓，Shift+点击排除，拖动框选；Enter 采用、Esc 放弃": "Seleção inteligente SAM (S): clique no objeto para gerar o contorno, Shift+clique para excluir, arraste para selecionar com caixa; Enter para aceitar, Esc para descartar",
@@ -1969,5 +1970,7 @@
   "还没有能用的 AI 服务：到「设置 → 第三方 AI」添加（千问、豆包、Gemini、本机 Ollama 等）": "Ainda não há serviço de IA disponível. Adicione um em Configurações → IA de terceiros (Qwen, Doubao, Gemini, Ollama local etc.)",
   "成员可以用 AI 辅助（SAM 智能选取、模型预标注、文本提示、参考图提示，都在你的电脑上算）": "Membros podem usar a assistência de IA (seleção inteligente SAM, pré-anotação por modelo, prompt de texto, prompt de imagem; tudo é calculado no seu computador)",
   "AI 辅助新增「AI 平台」：在「设置 → 第三方 AI」填自己的 API Key，接通义千问、豆包、Gemini、OpenAI、本机 Ollama 等大模型，按项目类别和识别规则自动画框，单张按 P、批量预标注都能用。": "A assistência de IA ganha a \"Plataforma de IA\": informe sua própria API Key em Configurações → IA de terceiros para conectar Qwen, Doubao, Gemini, OpenAI, um Ollama local e outros modelos, que desenham caixas conforme as classes do projeto e as regras de reconhecimento. Funciona com P em uma imagem ou na pré-anotação em lote.",
-  "去掉巡瞳 AI 相关功能（巡瞳自动标注、上传模型、拉取告警图片、巡瞳官方中转）。成员在外网时，协作请用自建中转。": "Foram removidos os recursos da Xuntong AI (anotação automática da Xuntong, envio de modelos, busca de imagens de alarme, retransmissor oficial da Xuntong). Para colaborar com membros fora da rede, use um retransmissor próprio."
+  "去掉巡瞳 AI 相关功能（巡瞳自动标注、上传模型、拉取告警图片、巡瞳官方中转）。成员在外网时，协作请用自建中转。": "Foram removidos os recursos da Xuntong AI (anotação automática da Xuntong, envio de modelos, busca de imagens de alarme, retransmissor oficial da Xuntong). Para colaborar com membros fora da rede, use um retransmissor próprio.",
+  "环境检测：有 NVIDIA 显卡但读不到 CUDA 版本时，按显卡驱动版本推荐 GPU 版训练环境，不再误推荐 CPU 版。之前因此装了 CPU 版的，到「设置」页选推荐的版本重新安装即可用显卡训练。": "Verificação do ambiente: quando há uma GPU NVIDIA mas a versão do CUDA não pode ser lida, o ambiente de treinamento para GPU agora é recomendado pela versão do driver, em vez do de CPU. Se você instalou a versão de CPU por causa disso, vá em Configurações, escolha a versão recomendada e reinstale para treinar na GPU.",
+  "训练时内存不够（包括用 CPU 训练）会自动把批大小减半再训；批大小选自动时按实际用的减半；中断后继续训练时内存不够，调小批大小接着上次的进度训，不用从头再来。": "Quando o treinamento fica sem memória (inclusive treinando na CPU), o tamanho do lote é reduzido pela metade automaticamente e o treinamento tenta de novo; com tamanho de lote automático, o valor realmente usado é reduzido pela metade; ao retomar um treinamento interrompido sem memória suficiente, ele continua do último ponto de controle com um lote menor, sem recomeçar do zero."
 }

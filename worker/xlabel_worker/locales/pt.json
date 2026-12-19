@@ -101,6 +101,7 @@
   "模板匹配": "correspondência de modelo",
   "没有检测到可用的 NVIDIA 显卡，改用 CPU 训练": "Nenhuma GPU NVIDIA utilizável detectada; treinando na CPU",
   "显存不够，批大小从 {batch} 自动调到 {new}，从头重新训练": "Memória de GPU insuficiente. Tamanho do lote reduzido automaticamente de {batch} para {new}; reiniciando o treinamento do zero",
+  "显存或内存不够，批大小从 {batch} 自动调到 {new}，接着上次的进度继续训练": "Memória de GPU ou do sistema insuficiente. O tamanho do lote foi reduzido automaticamente de {batch} para {new} e o treinamento continua do último ponto de controle",
   "设备：{device}，模型：{model}": "Dispositivo: {device}, modelo: {model}",
   "没有验证集，用训练集评估（指标会偏高）。建议划分出 10%~20% 作为验证集。": "Sem conjunto de validação; avaliando com o conjunto de treino (as métricas ficarão otimistas). Recomendamos separar 10%~20% como conjunto de validação.",
   "训练集 {train} 张，验证集 {val} 张，类别 {classes} 个": "Conjunto de treino: {train} imagens, validação: {val} imagens, {classes} classes",
