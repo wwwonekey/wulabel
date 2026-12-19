@@ -124,7 +124,7 @@ class Sam:
 
     @torch.no_grad()
     def segment_boxes(self, path: str, boxes: list) -> list:
-        """多个框各出一个轮廓（文本提示 / 巡瞳 AI 的框转成分割轮廓用）。boxes: [[x0, y0, x1, y1], ...]"""
+        """多个框各出一个轮廓（文本提示 / AI 平台的框转成分割轮廓用）。boxes: [[x0, y0, x1, y1], ...]"""
         if not boxes:
             return []
         self._embed(path)

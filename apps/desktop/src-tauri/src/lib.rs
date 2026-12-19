@@ -35,7 +35,6 @@ mod tunnel;
 mod update;
 mod versions;
 mod video;
-mod xuntong;
 
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -129,7 +128,6 @@ pub fn run() {
             commands::text_prelabel_all,
             commands::ref_detect,
             commands::ref_prelabel_all,
-            commands::ai_models,
             commands::llm_models,
             commands::llm_test,
             commands::ai_detect,
@@ -225,16 +223,6 @@ pub fn run() {
             commands::team_activity,
             commands::ai_rules,
             commands::ai_save_rules,
-            commands::ai_chat_rules,
-            commands::ai_sync_rules,
-            commands::ai_unbind_rules,
-            commands::ai_rule_set_info,
-            commands::ai_rules_platform_enabled,
-            commands::xt_upload_model,
-            commands::xt_models,
-            commands::xt_pull_alarms,
-            commands::xt_delete_model,
-            commands::xt_account,
             commands::open_url,
             commands::open_file,
             feedback::submit_feedback,

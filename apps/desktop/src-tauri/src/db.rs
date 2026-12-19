@@ -172,7 +172,7 @@ fn migrate(conn: &Connection) -> AppResult<()> {
              );
              CREATE INDEX idx_activity_member ON activity(member_id, created_at);
              CREATE INDEX idx_activity_time ON activity(created_at);
-             -- 巡瞳 AI 按类别识别：每个类别的识别说明；项目级设置（整体识别规则、协作选项等）
+             -- AI 平台识别：每个类别的识别说明；项目级设置（整体识别规则、协作选项等）
              ALTER TABLE labels ADD COLUMN description TEXT NOT NULL DEFAULT '';
              CREATE TABLE settings (
                  key   TEXT PRIMARY KEY,

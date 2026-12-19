@@ -236,7 +236,7 @@ export interface Label {
   trainCount: number;
   /** 英文提示词（文本提示自动标注用），可为空 */
   prompt?: string;
-  /** 识别说明（巡瞳 AI 按项目类别识别时用），可为空 */
+  /** 识别说明（AI 平台识别时用），可为空 */
   description?: string;
 }
 
@@ -247,13 +247,11 @@ export interface SamResult {
   score: number;
 }
 
-/** AI 平台上可用的识别方式。巡瞳：code = "llm" 是大模型通用识别、"classes" 按项目类别识别；
- *  第三方大模型：code = "oai:{服务商 id}" */
+/** AI 平台上可用的识别方式（设置里加的第三方 AI），code = "oai:{服务商 id}" */
 export interface AiModel {
   code: string;
   name: string;
   description: string;
-  provider: "xuntong" | "llm";
 }
 
 /** 第三方 AI 服务（OpenAI 兼容接口） */
@@ -344,10 +342,6 @@ export interface Settings {
   mirror: "china" | "official";
   envRoot: string | null;
   ffmpeg: string | null;
-  /** 巡瞳 AI 平台地址，空 = 默认 https://xuntongai.com */
-  aiUrl: string | null;
-  /** 巡瞳 AI 的 API Key，只保存在本机 */
-  aiKey: string | null;
   /** 第三方 AI 服务，Key 只保存在本机 */
   llmProviders?: LlmProvider[];
 }
@@ -815,7 +809,6 @@ export const api = {
   refDetect: (imageId: number, examples: RefExample[], conf: number) => invoke<PredResult>("ref_detect", { imageId, examples, conf }),
   refPrelabelAll: (examples: RefExample[], conf: number) =>
     invoke<{ images: number; boxes: number }>("ref_prelabel_all", { examples, conf }),
-  aiModels: () => invoke<AiModel[]>("ai_models"),
   /** 设置里填好的第三方 AI（不联网） */
   llmModels: () => invoke<AiModel[]>("llm_models"),
   /** 测试第三方 AI 能不能连上，返回模型的回复 */
@@ -923,70 +916,16 @@ export const api = {
   login: (name: string, password: string) => postJson<Whoami & { token: string }>("api/login", { name, password }),
   shareInfo: () => postJson<{ project: string; task: Task; hostName: string }>("api/info"),
 
-  // ---------- 巡瞳 AI 识别规则 ----------
+  // ---------- AI 平台：识别规则 ----------
   aiRules: () => invoke<AiRules>("ai_rules"),
-  /** 返回非空时是提醒（比如同步到巡瞳平台失败） */
-  aiSaveRules: (instructions: string | null, classes: ClassRule[]) => invoke<string | null>("ai_save_rules", { instructions, classes }),
-  aiSyncRules: () => invoke<string>("ai_sync_rules"),
-  aiUnbindRules: () => invoke<void>("ai_unbind_rules"),
-  /** 平台上绑定规则的当前状态（启用、适用场景），没绑定返回 null */
-  aiRuleSetInfo: () => invoke<{ code: string; enabled: boolean; scenes: string[] | null; name: string | null } | null>("ai_rule_set_info"),
-  aiRulesPlatformEnabled: (enabled: boolean) => invoke<void>("ai_rules_platform_enabled", { enabled }),
-  aiChatRules: (messages: ChatMsg[]) => invoke<ChatReply>("ai_chat_rules", { messages }),
-
-  // ---------- 巡瞳 AI 平台：上传模型、拉告警图片 ----------
-  xtUploadModel: (runId: number, name: string) => invoke<XtUploadResult>("xt_upload_model", { runId, name }),
-  xtModels: () => invoke<XtModel[]>("xt_models"),
-  xtDeleteModel: (id: string) => invoke<void>("xt_delete_model", { id }),
-  /** 账号和额度；平台还不支持时是 null */
-  xtAccount: () => invoke<XtAccount | null>("xt_account"),
+  aiSaveRules: (instructions: string | null, classes: ClassRule[]) => invoke<void>("ai_save_rules", { instructions, classes }),
   openUrl: (url: string) => invoke<void>("open_url", { url }),
   /** 用系统默认程序打开批量识别的网页报告、表格 */
   openFile: (path: string) => invoke<void>("open_file", { path }),
-  xtPullAlarms: (options: { days: number; model: string | null; max: number; withBoxes: boolean }) =>
-    invoke<XtPullResult>("xt_pull_alarms", { options }),
   /** 正在跑的体检进度，没在跑是 null（离开体检页再回来时用） */
   healthStatus: () => invoke<HealthProgress | null>("health_status"),
   healthStop: () => invoke<void>("health_stop"),
 };
-
-export interface XtAccount {
-  name?: string;
-  plan?: string;
-  keyName?: string;
-  quota?: { name: string; used?: number | null; total?: number | null; unit?: string; expiresAt?: number | null }[];
-  expiresAt?: number | null;
-}
-
-export interface XtModel {
-  id: string | number;
-  code: string;
-  name: string;
-  /** pending 校验中 / ready / failed */
-  status: string;
-  enabled: boolean;
-  message: string;
-  createdAt: number | null;
-}
-
-export interface XtUploadResult {
-  id: string | number | null;
-  code: string;
-  status: string;
-  enabled: boolean;
-  message: string;
-  consoleUrl: string;
-}
-
-export interface XtPullResult {
-  fetched: number;
-  added: number;
-  duplicated: number;
-  failed: number;
-  noImage: number;
-  boxes: number;
-  folder: string;
-}
 
 // ---------- 实时协作类型 ----------
 
@@ -1067,14 +1006,13 @@ export interface MemberPatch {
   disabled?: boolean;
 }
 
-export type ShareMode = "lan" | "relay" | "xuntong";
+export type ShareMode = "lan" | "relay";
 
 export interface ShareOptions {
   mode: ShareMode;
   port: number;
   relayUrl: string;
   relaySecret: string;
-  xuntongRelayUrl: string;
   hostName: string;
   allowAi: boolean;
   watermark: boolean;
@@ -1169,7 +1107,7 @@ export interface ShareEvent {
   membersEditLabels?: boolean;
 }
 
-// ---------- 巡瞳 AI 识别规则 ----------
+// ---------- AI 平台：识别规则 ----------
 
 export interface ClassRule {
   id?: number;
@@ -1181,21 +1119,6 @@ export interface ClassRule {
 export interface AiRules {
   instructions: string;
   classes: ClassRule[];
-  /** 绑定的巡瞳平台规则编号，没同步过是空 */
-  ruleSet?: string;
-}
-
-export interface ChatMsg {
-  role: "user" | "assistant";
-  content: string;
-  imageId?: number | null;
-}
-
-export interface ChatReply {
-  reply: string;
-  rules: { instructions?: string | null; classes: ClassRule[] } | null;
-  preview: PredResult | null;
-  previewImageId: number | null;
 }
 
 // 图片走自定义协议 xl://，Windows 上的实际地址是 http://xl.localhost

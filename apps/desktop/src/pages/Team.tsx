@@ -1,7 +1,6 @@
 // 实时协作（发起人这边）：开启共享（局域网 / 在线）、成员、分配任务、在线状态、统计、操作记录
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
-  Alert,
   App,
   Button,
   Card,
@@ -40,7 +39,6 @@ import { listen } from "../transport";
 import { useApp } from "../store";
 import { reviewMemberNext } from "./Review";
 import { t } from "../i18n";
-import { xuntongEnabled } from "../features";
 
 const ACTIONS: Record<string, string> = {
   login: t("登录"),
@@ -340,21 +338,12 @@ export default function Team({ project }: { project: ProjectInfo }) {
             <Radio.Group value={opts.mode} onChange={(e) => setOpt("mode", e.target.value)}>
               <Radio.Button value="lan">{t("局域网")}</Radio.Button>
               <Radio.Button value="relay">{t("在线 · 自建中转")}</Radio.Button>
-              {(xuntongEnabled() || opts.mode === "xuntong") && <Radio.Button value="xuntong">{t("在线 · 巡瞳官方中转")}</Radio.Button>}
             </Radio.Group>
             <div className="muted" style={{ fontSize: 12 }}>
               {opts.mode === "lan" && t("成员和你在同一个局域网（同一个公司网络、同一个 Wi-Fi），速度最快，数据不出公司。")}
               {opts.mode === "relay" &&
                 t("成员在外网（外包、在家办公）。需要一台你们自己的云服务器装上 Wulabel 中转服务（仓库 relay/ 文件夹，有部署说明），数据只经过你们自己的服务器。")}
-              {opts.mode === "xuntong" && t("成员在外网，又没有自己的服务器时用。用你的巡瞳 AI 账号（设置里的 API Key）连巡瞳的中转服务器。")}
             </div>
-            {opts.mode === "xuntong" && (
-              <Alert
-                type="warning"
-                showIcon
-                message={t("经过巡瞳官方中转时，成员看到的图片和标注会经过巡瞳平台的服务器转发（只转发、不保存）。数据敏感的项目请用局域网或自建中转。")}
-              />
-            )}
             <Space wrap>
               <Input addonBefore={t("你的名字")} value={opts.hostName} onChange={(e) => setOpt("hostName", e.target.value)} style={{ width: 220 }} />
               <InputNumber addonBefore={t("端口")} min={1024} max={65535} value={opts.port} onChange={(v) => setOpt("port", Number(v ?? 8765))} style={{ width: 160 }} />
@@ -377,17 +366,9 @@ export default function Team({ project }: { project: ProjectInfo }) {
                 />
               </Space>
             )}
-            {opts.mode === "xuntong" && (
-              <Input
-                addonBefore={t("官方中转地址")}
-                value={opts.xuntongRelayUrl}
-                onChange={(e) => setOpt("xuntongRelayUrl", e.target.value)}
-                style={{ width: 460 }}
-              />
-            )}
             <Space direction="vertical" size={4}>
               <Checkbox checked={opts.allowAi} onChange={(e) => setOpt("allowAi", e.target.checked)}>
-                {t("成员可以用 AI 辅助（SAM 智能选取、模型预标注、文本提示，都在你的电脑上算；和 AI 聊识别规则会用你的巡瞳额度）")}
+                {t("成员可以用 AI 辅助（SAM 智能选取、模型预标注、文本提示、参考图提示，都在你的电脑上算）")}
               </Checkbox>
               <Checkbox checked={opts.membersEditLabels} onChange={(e) => setOpt("membersEditLabels", e.target.checked)}>
                 {t("成员可以新增、修改类别和识别说明（删除类别只有你能做）")}
@@ -405,7 +386,7 @@ export default function Team({ project }: { project: ProjectInfo }) {
             <Space wrap>
               <Tag color="success">{t("协作中")}</Tag>
               <span className="muted">
-                {opts.mode === "lan" ? t("局域网") : opts.mode === "relay" ? t("在线 · 自建中转") : t("在线 · 巡瞳官方中转")} ·{" "}
+                {opts.mode === "lan" ? t("局域网") : t("在线 · 自建中转")} ·{" "}
                 {t("{n} 人在线", { n: online.size })}
               </span>
               <Button size="small" danger onClick={stop}>
