@@ -213,7 +213,7 @@ export function XuntongPullModal({ open, onClose, onDone }: { open: boolean; onC
                 .filter(Boolean)
                 .join(t("，"))}
             </div>
-            {withBoxes && <div>{t("平台的识别框加成了 {n} 个预标注（虚线，来源「巡瞳」），到标注页检查：误报的删掉、漏的补上。", { n: r.boxes })}</div>}
+            {withBoxes && <div>{t("平台的识别框加成了 {n} 个预标注（虚线，来源「AI 平台」），到标注页检查：误报的删掉、漏的补上。", { n: r.boxes })}</div>}
             <div className="dim" style={{ fontSize: 12, marginTop: 6 }}>
               {t("图片在项目的 {folder} 文件夹", { folder: r.folder })}
             </div>

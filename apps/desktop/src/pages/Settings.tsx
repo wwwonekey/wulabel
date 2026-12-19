@@ -1,11 +1,12 @@
 import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
-import { Alert, App, Button, Descriptions, Input, Modal, Progress, Radio, Select, Space, Spin, Switch, Tag, Typography } from "antd";
-import { CheckCircleOutlined, FolderOpenOutlined, ReloadOutlined, ThunderboltOutlined, ToolOutlined, UserOutlined } from "@ant-design/icons";
+import { Alert, App, Button, Descriptions, Input, Progress, Radio, Select, Space, Spin, Switch, Tag } from "antd";
+import { CheckCircleOutlined, FolderOpenOutlined, ReloadOutlined, ThunderboltOutlined, ToolOutlined } from "@ant-design/icons";
 import { open } from "@tauri-apps/plugin-dialog";
 import { listen } from "@tauri-apps/api/event";
 import { AiModel, api, appApi, EnvStatus, EnvStep, errText, OPEN_FEEDBACK_EVENT, SpeedResult, UpdateInfo, XtAccount } from "../api";
 import { prefs, useApp } from "../store";
 import UpdateModal from "../components/UpdateModal";
+import LlmProviders from "../components/LlmProviders";
 import { LANGS, langSetting, setLangSetting, systemLang, t, type Lang } from "../i18n";
 import { setThemeSetting, themeSetting, type ThemeSetting } from "../theme";
 import { setXuntongEnabled, xuntongEnabled } from "../features";
@@ -443,72 +444,10 @@ export default function Settings() {
     else setAiStatus({ state: "unset" });
   }, [st, testAi]);
 
-  // ---------- 登录巡瞳账号 ----------
+  // ---------- 巡瞳账号 ----------
 
   const [account, setAccount] = useState<XtAccount | null>(null);
-  const [showManual, setShowManual] = useState(false);
-  const [login, setLogin] = useState<{ deviceCode: string; userCode: string; verifyUrl: string } | null>(null);
-  const loginRun = useRef(0);
-
-  const cancelLogin = () => {
-    loginRun.current++;
-    setLogin(null);
-  };
-
-  const startLogin = async () => {
-    if (!st) return;
-    const run = ++loginRun.current;
-    try {
-      // 高级里改了平台地址的，先存下来（登录走这个地址）
-      if ((aiUrl.trim() || null) !== (st.settings.aiUrl ?? null)) {
-        await api.saveSettings({ ...st.settings, aiUrl: aiUrl.trim() || null });
-      }
-      const c = await api.xtLoginStart();
-      if (run !== loginRun.current) return;
-      setLogin({ deviceCode: c.deviceCode, userCode: c.userCode, verifyUrl: c.verifyUrl });
-      let interval = c.interval;
-      const deadline = Date.now() + c.expiresIn * 1000;
-      while (run === loginRun.current) {
-        await new Promise((r) => setTimeout(r, interval * 1000));
-        if (run !== loginRun.current) return;
-        if (Date.now() > deadline) throw t("登录码过期了，请重新点「登录巡瞳 AI 账号」");
-        const r = await api.xtLoginPoll(c.deviceCode);
-        if (r.status === "slow_down") interval += 5;
-        else if (r.status === "expired") throw t("登录码过期了，请重新点「登录巡瞳 AI 账号」");
-        else if (r.status === "denied") throw t("你在网页上选了拒绝");
-        else if (r.status === "ok") {
-          setLogin(null);
-          await load(false);
-          await testAi();
-          message.success(r.account?.name ? t("已登录巡瞳 AI：{name}", { name: r.account.name }) : t("已登录巡瞳 AI"));
-          return;
-        }
-      }
-    } catch (e) {
-      if (run === loginRun.current) {
-        setLogin(null);
-        message.error(errText(e));
-      }
-    }
-  };
-
-  const logoutAi = () =>
-    modal.confirm({
-      title: t("退出巡瞳 AI 账号？"),
-      content: t("这台电脑上的 Key 会被删除（登录时自动创建的 Key 也会在平台上吊销）。巡瞳 AI 相关功能要重新登录才能用。"),
-      okText: t("退出"),
-      cancelText: t("取消"),
-      onOk: async () => {
-        try {
-          await api.xtLogout();
-          await load(false);
-          setAccount(null);
-          setAiStatus({ state: "unset" });
-        } catch (e) {
-          message.error(errText(e));
-        }
-      },
-    });
+  const [showUrl, setShowUrl] = useState(false);
 
   /** 保存巡瞳 AI 设置并测试连接 */
   const saveAi = async () => {
@@ -745,6 +684,8 @@ export default function Settings() {
         </div>
       </div>
 
+      {st && <LlmProviders settings={st.settings} onSaved={() => load(false)} />}
+
       <div className="card" style={{ marginBottom: 16 }}>
         <div className="row" style={{ justifyContent: "space-between", marginBottom: xtOn ? 8 : 0 }}>
           <h2 style={{ fontSize: 15, margin: 0 }}>{t("巡瞳 AI")}</h2>
@@ -758,22 +699,22 @@ export default function Settings() {
         </div>
         {!xtOn && (
           <div className="dim" style={{ fontSize: 12 }}>
-            {t("巡瞳 AI 是国内的 AI 识别平台（自动标注、上传模型、拉取告警图片、官方中转）。打开后，标注、数据、部署、协作页会出现相关功能。")}
+            {t("巡瞳 AI 是国内的 AI 识别平台，和上面的第三方 AI 一样填 Key 使用，另外还有上传模型、拉取告警图片、官方中转。打开后，标注、数据、部署、协作页会出现相关功能。")}
           </div>
         )}
         {xtOn && (
           <>
         <p className="muted" style={{ marginTop: 0 }}>
-          {t("登录巡瞳 AI 账号后可以：标注页用巡瞳 AI 自动标注（专用模型批量标注很快，也可以用大模型或按项目类别识别）、和 AI 聊识别规则；部署页把模型上传到巡瞳平台；数据页拉取平台的告警图片；协作用「巡瞳官方中转」让外网成员连进来。识别、聊天会消耗账号的额度。")}
+          {t("填巡瞳 AI 的 API Key 后可以：标注页用巡瞳 AI 自动标注（专用模型批量标注很快，也可以用大模型或按项目类别识别）、和 AI 聊识别规则；部署页把模型上传到巡瞳平台；数据页拉取平台的告警图片；协作用「巡瞳官方中转」让外网成员连进来。识别、聊天会消耗账号的额度。")}
         </p>
         <Space direction="vertical" style={{ width: "100%" }}>
-          {aiStatus?.state === "ok" ? (
+          {aiStatus?.state === "ok" && (
             <Alert
               type="success"
               showIcon
               message={
                 <span>
-                  {account?.name ? <>{t("已登录")}<b> {account.name}</b></> : t("已登录，可以使用")}
+                  {account?.name ? <>{t("已连接")}<b> {account.name}</b></> : t("已连接，可以使用")}
                   {account?.plan && <Tag style={{ marginLeft: 8 }}>{account.plan}</Tag>}
                   <span className="dim" style={{ fontSize: 12, marginLeft: 8 }}>
                     {t("{time} 检查", { time: aiStatus.at.toLocaleTimeString() })}
@@ -796,9 +737,7 @@ export default function Settings() {
                   {account?.plan === "未开通套餐" && (
                     <div style={{ marginBottom: 6, color: "var(--warn)" }}>{t("账号还没有开通套餐，识别会失败，请先到巡瞳 AI 开通。")}</div>
                   )}
-                  <div style={{ marginBottom: 4 }}>
-                    {t("可用的识别方式（在标注页「AI 辅助 → 巡瞳 AI」里选）：")}
-                  </div>
+                  <div style={{ marginBottom: 4 }}>{t("可用的识别方式（在标注页「AI 辅助 → AI 平台」里选）：")}</div>
                   <Space size={[4, 4]} wrap>
                     {aiStatus.models.map((m) => (
                       <Tag key={m.code} color={m.code === "classes" || m.code === "llm" ? "blue" : undefined}>
@@ -807,92 +746,52 @@ export default function Settings() {
                     ))}
                   </Space>
                   <div style={{ marginTop: 8 }}>
-                    <Space>
-                      <Button size="small" onClick={testAi}>
-                        {t("刷新")}
-                      </Button>
-                      <Button size="small" onClick={logoutAi}>
-                        {t("退出登录")}
-                      </Button>
-                    </Space>
+                    <Button size="small" onClick={testAi}>
+                      {t("刷新")}
+                    </Button>
                   </div>
                 </div>
               }
             />
-          ) : (
-            <>
-              {aiStatus?.state === "testing" && <Alert type="info" showIcon message={t("正在连接巡瞳 AI…")} />}
-              {aiStatus?.state === "error" && (
-                <Alert
-                  type="error"
-                  showIcon
-                  message={t("连接失败（{time} 检查）", { time: aiStatus.at.toLocaleTimeString() })}
-                  description={
-                    <div>
-                      <div>{aiStatus.text}</div>
-                      <div className="dim" style={{ fontSize: 12, marginTop: 4 }}>
-                        {t("可以重新登录；手动填的 Key 请检查是否完整复制（以 sk-live- 开头）、在巡瞳控制台里是否启用、有没有设 IP 白名单。")}
-                      </div>
-                    </div>
-                  }
-                />
-              )}
-              <Space>
-                <Button type="primary" icon={<UserOutlined />} loading={!!login} onClick={startLogin}>
-                  {t("登录巡瞳 AI 账号")}
-                </Button>
-                <span className="dim" style={{ fontSize: 12 }}>
-                  {t("在浏览器里登录巡瞳、点「允许」，Key 自动带回来，不用复制粘贴")}
-                </span>
-              </Space>
-            </>
           )}
-          <a style={{ fontSize: 12 }} onClick={() => setShowManual((v) => !v)}>
-            {showManual ? t("收起") : t("高级：手动填 API Key、私有化部署的平台地址")}
-          </a>
-          {showManual && (
-            <Space direction="vertical" style={{ width: "100%" }}>
-              <Input addonBefore={t("平台地址")} value={aiUrl} placeholder={t("留空就是 https://xuntongai.com（私有化部署时填自己的地址）")} onChange={(e) => setAiUrl(e.target.value)} />
-              <Input.Password addonBefore="API Key" value={aiKey} placeholder={t("sk-live-…（在巡瞳 AI 控制台的「API Key」页创建）")} onChange={(e) => setAiKey(e.target.value)} />
-              <Button loading={aiTesting} onClick={saveAi}>
-                {t("保存并测试连接")}
-              </Button>
-            </Space>
+          {aiStatus?.state === "testing" && <Alert type="info" showIcon message={t("正在连接巡瞳 AI…")} />}
+          {aiStatus?.state === "error" && (
+            <Alert
+              type="error"
+              showIcon
+              message={t("连接失败（{time} 检查）", { time: aiStatus.at.toLocaleTimeString() })}
+              description={
+                <div>
+                  <div>{aiStatus.text}</div>
+                  <div className="dim" style={{ fontSize: 12, marginTop: 4 }}>
+                    {t("请检查 Key 是否完整复制（以 sk-live- 开头）、在巡瞳控制台里是否启用、有没有设 IP 白名单。")}
+                  </div>
+                </div>
+              }
+            />
           )}
+          <Input.Password addonBefore="API Key" value={aiKey} placeholder={t("sk-live-…（在巡瞳 AI 控制台的「API Key」页创建）")} onChange={(e) => setAiKey(e.target.value)} />
+          {showUrl && (
+            <Input addonBefore={t("平台地址")} value={aiUrl} placeholder={t("留空就是 https://xuntongai.com（私有化部署时填自己的地址）")} onChange={(e) => setAiUrl(e.target.value)} />
+          )}
+          <Space wrap>
+            <Button type="primary" loading={aiTesting} onClick={saveAi}>
+              {t("保存并测试连接")}
+            </Button>
+            <a style={{ fontSize: 12 }} onClick={() => api.openUrl(aiUrl.trim() || "https://xuntongai.com").catch(() => {})}>
+              {t("没有 Key？打开巡瞳 AI")}
+            </a>
+            {!showUrl && (
+              <a style={{ fontSize: 12 }} onClick={() => setShowUrl(true)}>
+                {t("高级：私有化部署的平台地址")}
+              </a>
+            )}
+          </Space>
         </Space>
-      
           </>
         )}
       </div>
 
-      <Modal
-        title={t("登录巡瞳 AI 账号")}
-        open={!!login}
-        onCancel={cancelLogin}
-        footer={<Button onClick={cancelLogin}>{t("取消")}</Button>}
-        width={460}
-        destroyOnHidden
-      >
-        {login && (
-          <div style={{ textAlign: "center", padding: "8px 0" }}>
-            <div style={{ marginBottom: 12 }}>{t("已在浏览器里打开巡瞳 AI，登录后点「允许」，这里会自动完成。")}</div>
-            <div className="dim" style={{ fontSize: 12 }}>{t("确认码（网页上显示的要和这个一样）")}</div>
-            <div style={{ fontSize: 28, fontWeight: 700, letterSpacing: 4, margin: "4px 0 12px" }}>{login.userCode}</div>
-            <Spin size="small" /> <span className="muted">{t("等待你在浏览器里确认…")}</span>
-            <div style={{ marginTop: 14, fontSize: 12 }}>
-              {t("浏览器没打开？")}
-              <a onClick={() => api.openUrl(login.verifyUrl).catch(() => {})}>{t("重新打开")}</a>
-              {t("，或者复制地址：")}
-              <Typography.Text copyable style={{ fontSize: 12 }}>
-                {login.verifyUrl}
-              </Typography.Text>
-            </div>
-            <div className="dim" style={{ marginTop: 8, fontSize: 12 }}>
-              {t("网页上「允许」点不了？可能是 Key 数量满了，去巡瞳控制台「API Key」页停用一个不用的 Key 再试。")}
-            </div>
-          </div>
-        )}
-      </Modal>
       <div className="card">
         <h2 style={{ fontSize: 15, marginTop: 0 }}>{t("使用已有的 Python 环境（高级）")}</h2>
         <p className="muted" style={{ marginTop: 0 }}>

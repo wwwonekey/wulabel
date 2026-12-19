@@ -1,10 +1,12 @@
-// 识别规则：告诉巡瞳 AI 每个类别具体指什么、整体要注意什么；可以和 AI 聊，让它帮着整理规则、在当前图上试识别
+// 识别规则：告诉 AI 平台（第三方大模型、巡瞳 AI）每个类别具体指什么、整体要注意什么；
+// 打开了巡瞳 AI 时还可以和 AI 聊，让它帮着整理规则、在当前图上试识别
 import { useEffect, useRef, useState } from "react";
 import { Alert, App, Button, Checkbox, Drawer, Empty, Input, Space, Switch, Tabs, Tag } from "antd";
 import { SendOutlined } from "@ant-design/icons";
 import { AiRules, api, ChatMsg, ChatReply, ClassRule, errText, PredResult } from "../api";
 import { useApp } from "../store";
 import { t } from "../i18n";
+import { xuntongEnabled } from "../features";
 
 interface Props {
   open: boolean;
@@ -26,6 +28,7 @@ interface Turn extends ChatMsg {
 }
 
 export default function AiRulesDrawer({ open, onClose, imageId, canEdit, onApplyPreview, onSaved }: Props) {
+  const xt = xuntongEnabled();
   const { message, modal } = App.useApp();
   const [rules, setRules] = useState<AiRules | null>(null);
   const [draft, setDraft] = useState<AiRules | null>(null);
@@ -198,10 +201,11 @@ export default function AiRulesDrawer({ open, onClose, imageId, canEdit, onApply
   );
 
   return (
-    <Drawer title={t("识别规则 · 和 AI 说怎么识别")} open={open} onClose={onClose} width={520} destroyOnHidden>
+    <Drawer title={xt ? t("识别规则 · 和 AI 说怎么识别") : t("识别规则")} open={open} onClose={onClose} width={520} destroyOnHidden>
       <Tabs
+        defaultActiveKey={xt ? "chat" : "rules"}
         items={[
-          {
+          xt && {
             key: "chat",
             label: t("和 AI 聊"),
             children: (
@@ -210,7 +214,7 @@ export default function AiRulesDrawer({ open, onClose, imageId, canEdit, onApply
                   type="info"
                   showIcon
                   style={{ marginBottom: 10 }}
-                  message={t("用大白话告诉 AI 怎么识别，比如「戴了帽子没系带也算未戴安全帽」「反光衣不算」「只看画面下半部分的通道」。AI 会整理成规则，你点「采用」后，之后用巡瞳 AI「按项目类别识别」就按这些规则来，只找项目里的类别。")}
+                  message={t("用大白话告诉 AI 怎么识别，比如「戴了帽子没系带也算未戴安全帽」「反光衣不算」「只看画面下半部分的通道」。AI 会整理成规则，你点「采用」后，之后用 AI 平台识别（第三方大模型、巡瞳 AI「按项目类别识别」）就按这些规则来，只找项目里的类别。")}
                 />
                 <div ref={listRef} style={{ flex: 1, overflow: "auto", paddingRight: 4 }}>
                   {turns.length === 0 && <Empty description={t("还没有对话")} image={Empty.PRESENTED_IMAGE_SIMPLE} />}
@@ -329,7 +333,7 @@ export default function AiRulesDrawer({ open, onClose, imageId, canEdit, onApply
                 ) : (
                   <div className="dim">{t("发起人没有开放修改类别和规则")}</div>
                 )}
-                {!remote && (
+                {!remote && xt && (
                   <div style={{ marginTop: 20, borderTop: "1px solid var(--line)", paddingTop: 12 }}>
                     <div style={{ marginBottom: 6 }}>
                       <b>{t("同步到巡瞳平台")}</b>
@@ -362,7 +366,7 @@ export default function AiRulesDrawer({ open, onClose, imageId, canEdit, onApply
               </div>
             ) : null,
           },
-        ]}
+        ].filter((x) => x !== false)}
       />
     </Drawer>
   );

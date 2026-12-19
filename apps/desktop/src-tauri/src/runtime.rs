@@ -39,6 +39,9 @@ pub struct Settings {
     /// 巡瞳 AI 的 API Key（只保存在本机设置文件里）
     #[serde(default)]
     pub ai_key: Option<String>,
+    /// 第三方 AI 服务（OpenAI 兼容接口），Key 也只保存在本机设置文件里
+    #[serde(default)]
+    pub llm_providers: Vec<crate::llm::LlmProvider>,
 }
 
 fn default_mirror() -> String {
@@ -61,6 +64,7 @@ impl Default for Settings {
             ffmpeg: None,
             ai_url: None,
             ai_key: None,
+            llm_providers: Vec::new(),
         }
     }
 }

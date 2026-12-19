@@ -247,11 +247,26 @@ export interface SamResult {
   score: number;
 }
 
-/** 巡瞳 AI 平台上可用的识别模型；code = "llm" 是大模型通用识别 */
+/** AI 平台上可用的识别方式。巡瞳：code = "llm" 是大模型通用识别、"classes" 按项目类别识别；
+ *  第三方大模型：code = "oai:{服务商 id}" */
 export interface AiModel {
   code: string;
   name: string;
   description: string;
+  provider: "xuntong" | "llm";
+}
+
+/** 第三方 AI 服务（OpenAI 兼容接口） */
+export interface LlmProvider {
+  id: string;
+  name: string;
+  /** qwen / doubao / gemini / openai / ollama / custom */
+  preset: string;
+  url: string;
+  key: string;
+  model: string;
+  /** 框的格式：xyxy1000 / yxyx1000 / pixel */
+  boxFormat: string;
 }
 
 /** 关键点标注数据：目标框 [x, y, w, h] + 关键点 [x, y, v, ...]（v：0 没标、1 被遮挡、2 可见） */
@@ -333,6 +348,8 @@ export interface Settings {
   aiUrl: string | null;
   /** 巡瞳 AI 的 API Key，只保存在本机 */
   aiKey: string | null;
+  /** 第三方 AI 服务，Key 只保存在本机 */
+  llmProviders?: LlmProvider[];
 }
 
 export interface EnvStatus {
@@ -799,6 +816,10 @@ export const api = {
   refPrelabelAll: (examples: RefExample[], conf: number) =>
     invoke<{ images: number; boxes: number }>("ref_prelabel_all", { examples, conf }),
   aiModels: () => invoke<AiModel[]>("ai_models"),
+  /** 设置里填好的第三方 AI（不联网） */
+  llmModels: () => invoke<AiModel[]>("llm_models"),
+  /** 测试第三方 AI 能不能连上，返回模型的回复 */
+  llmTest: (provider: LlmProvider) => invoke<string>("llm_test", { provider }),
   aiDetect: (imageId: number, model: string, conf: number) => invoke<PredResult>("ai_detect", { imageId, model, conf }),
   aiPrelabelAll: (model: string, conf: number) => invoke<{ images: number; boxes: number }>("ai_prelabel_all", { model, conf }),
   deleteLabel: (id: number) => invoke<number>("delete_label", { id }),
@@ -917,17 +938,8 @@ export const api = {
   xtUploadModel: (runId: number, name: string) => invoke<XtUploadResult>("xt_upload_model", { runId, name }),
   xtModels: () => invoke<XtModel[]>("xt_models"),
   xtDeleteModel: (id: string) => invoke<void>("xt_delete_model", { id }),
-  /** 登录巡瞳账号：申请登录码并在浏览器打开确认页 */
-  xtLoginStart: () =>
-    invoke<{ deviceCode: string; userCode: string; verifyUrl: string; expiresIn: number; interval: number }>("xt_login_start"),
-  xtLoginPoll: (deviceCode: string) =>
-    invoke<{ status: "pending" | "slow_down" | "expired" | "denied" | "ok"; account?: { name?: string; plan?: string } | null; keyName?: string | null }>(
-      "xt_login_poll",
-      { deviceCode },
-    ),
   /** 账号和额度；平台还不支持时是 null */
   xtAccount: () => invoke<XtAccount | null>("xt_account"),
-  xtLogout: () => invoke<void>("xt_logout"),
   openUrl: (url: string) => invoke<void>("open_url", { url }),
   /** 用系统默认程序打开批量识别的网页报告、表格 */
   openFile: (path: string) => invoke<void>("open_file", { path }),

@@ -18,6 +18,7 @@ mod health;
 mod i18n;
 mod images;
 mod keypoints;
+mod llm;
 mod project;
 mod protocol;
 mod quality;
@@ -129,6 +130,8 @@ pub fn run() {
             commands::ref_detect,
             commands::ref_prelabel_all,
             commands::ai_models,
+            commands::llm_models,
+            commands::llm_test,
             commands::ai_detect,
             commands::ai_prelabel_all,
             commands::list_images,
@@ -231,10 +234,7 @@ pub fn run() {
             commands::xt_models,
             commands::xt_pull_alarms,
             commands::xt_delete_model,
-            commands::xt_login_start,
-            commands::xt_login_poll,
             commands::xt_account,
-            commands::xt_logout,
             commands::open_url,
             commands::open_file,
             feedback::submit_feedback,

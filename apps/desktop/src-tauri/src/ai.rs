@@ -1,4 +1,5 @@
-//! 巡瞳 AI 平台辅助标注：用用户自己账号的 API Key 调识别接口，结果作为预标注（来源记为 ai）。
+//! AI 平台辅助标注，结果作为预标注（来源记为 ai）。第三方大模型（OpenAI 兼容接口）见 llm.rs，
+//! 这里是巡瞳 AI 平台：用用户自己账号的 API Key 调识别接口。
 //!
 //! - 专用模型：POST /v1/detect（image、model、minConfidence）→ detections[{label, name, confidence, box}]
 //! - 大模型：POST /v1/analyze（image、scene）→ hazards[{category, description, box}]
@@ -42,6 +43,8 @@ pub struct AiModel {
     pub code: String,
     pub name: String,
     pub description: String,
+    /// xuntong 巡瞳 AI / llm 第三方大模型
+    pub provider: String,
 }
 
 pub(crate) fn config(rt: &Runtime) -> AppResult<(String, String)> {
@@ -134,6 +137,7 @@ pub fn models(rt: &Runtime) -> AppResult<Vec<AiModel>> {
         code: CLASSES.into(),
         name: t!("按项目类别识别（推荐）"),
         description: t!("只找项目里的类别，按每个类别的识别说明和整体规则来，不会多认别的东西"),
+        provider: "xuntong".into(),
     }];
     let platform: Vec<AiModel> = list
         .unwrap_or_default()
@@ -143,6 +147,7 @@ pub fn models(rt: &Runtime) -> AppResult<Vec<AiModel>> {
                 code: m["code"].as_str()?.to_string(),
                 name: m["name"].as_str().unwrap_or_else(|| m["code"].as_str().unwrap_or("")).to_string(),
                 description: m["description"].as_str().unwrap_or("").to_string(),
+                provider: "xuntong".into(),
             })
         })
         .collect();
@@ -151,6 +156,7 @@ pub fn models(rt: &Runtime) -> AppResult<Vec<AiModel>> {
         code: LLM.into(),
         name: t!("大模型通用识别"),
         description: t!("按安全隐患类别（消防、电气、环境卫生等）找出画面里的隐患位置，每张图计 1 张大模型额度"),
+        provider: "xuntong".into(),
     });
     Ok(out)
 }
@@ -282,7 +288,7 @@ pub(crate) fn to_pred(
     Ok(training::to_result(raw, &map))
 }
 
-/// 用巡瞳 AI 识别一张图
+/// 用 AI 平台（第三方大模型或巡瞳）识别一张图
 pub fn detect(
     p: &Project,
     rt: &Runtime,
@@ -292,13 +298,19 @@ pub fn detect(
     conf: f64,
     log: &(dyn Fn(String) + Sync),
 ) -> AppResult<PredResult> {
-    let (base, key) = config(rt)?;
     let (stored, _) = crate::images::locate(p, image_id)?;
-    let found = recognize(&base, &key, &p.resolve(&stored), model, conf, &rules(p)?)?;
+    let path = p.resolve(&stored);
+    let found = match crate::llm::provider_of(rt, model)? {
+        Some(pv) => crate::llm::recognize(&pv, &path, &rules(p)?, conf)?,
+        None => {
+            let (base, key) = config(rt)?;
+            recognize(&base, &key, &path, model, conf, &rules(p)?)?
+        }
+    };
     to_pred(p, rt, pr, image_id, found, log)
 }
 
-/// 用巡瞳 AI 批量预标注所有「未标注」且没有标注的图（逐张调用，每张消耗 1 次额度）
+/// 用 AI 平台批量预标注所有「未标注」且没有标注的图（逐张调用，巡瞳每张消耗 1 次额度）
 pub fn prelabel_all(
     p: &Project,
     rt: &Runtime,
@@ -309,12 +321,20 @@ pub fn prelabel_all(
     log: &(dyn Fn(String) + Sync),
 ) -> AppResult<PrelabelResult> {
     training::prelabel_stop(false);
-    let (base, key) = config(rt)?;
-    // 专用模型（含自己上传的模型）走批量接口，并发发送，快很多
-    if model != CLASSES && model != LLM {
-        return prelabel_special(p, rt, pr, &base, &key, model, conf, progress, log);
+    let llm = crate::llm::provider_of(rt, model)?;
+    let xt = if llm.is_some() { None } else { Some(config(rt)?) };
+    // 巡瞳专用模型（含自己上传的模型）走批量接口，并发发送，快很多
+    if let Some((base, key)) = &xt {
+        if model != CLASSES && model != LLM {
+            return prelabel_special(p, rt, pr, base, key, model, conf, progress, log);
+        }
     }
     let rules = rules(p)?;
+    let rec = |path: &Path| match (&llm, &xt) {
+        (Some(pv), _) => crate::llm::recognize(pv, path, &rules, conf),
+        (None, Some((base, key))) => recognize(base, key, path, model, conf, &rules),
+        (None, None) => Ok(Vec::new()),
+    };
     let items = training::prelabel_targets(p)?;
     let total = items.len();
     let mut result = PrelabelResult { images: 0, boxes: 0 };
@@ -323,7 +343,7 @@ pub fn prelabel_all(
         if training::prelabel_stopped() {
             break;
         }
-        let r = recognize(&base, &key, path, model, conf, &rules).and_then(|found| to_pred(p, rt, pr, *id, found, log));
+        let r = rec(path.as_path()).and_then(|found| to_pred(p, rt, pr, *id, found, log));
         let pred = match r {
             Ok(v) => v,
             // 额度用完、Key 不对等错误后面的图也会失败，直接停下，已经标好的保留

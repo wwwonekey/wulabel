@@ -801,6 +801,20 @@ pub async fn ai_models(app: AppHandle) -> AppResult<Vec<ai::AiModel>> {
         .map_err(|e| msg(t!("读取模型异常：{e}", e = e)))?
 }
 
+/// 设置里填好的第三方 AI（不联网）
+#[tauri::command]
+pub fn llm_models(app: AppHandle) -> Vec<ai::AiModel> {
+    crate::llm::models(&app.state::<Runtime>())
+}
+
+/// 测试第三方 AI 能不能连上（用界面上还没保存的设置）
+#[tauri::command]
+pub async fn llm_test(provider: crate::llm::LlmProvider) -> AppResult<String> {
+    tauri::async_runtime::spawn_blocking(move || crate::llm::test(&provider))
+        .await
+        .map_err(|e| msg(t!("测试异常：{e}", e = e)))?
+}
+
 #[tauri::command]
 pub async fn ai_detect(app: AppHandle, state: State<'_, AppState>, image_id: i64, model: String, conf: f64) -> AppResult<PredResult> {
     let project = state.current()?;
@@ -1825,34 +1839,13 @@ pub async fn ai_rules_platform_enabled(app: AppHandle, state: State<'_, AppState
         .map_err(|e| msg(t!("设置异常：{e}", e = e)))?
 }
 
-// ---------- 登录巡瞳账号 ----------
-
-#[tauri::command]
-pub async fn xt_login_start(app: AppHandle) -> AppResult<crate::xuntong::DeviceCode> {
-    tauri::async_runtime::spawn_blocking(move || crate::xuntong::login_start(&app.state::<Runtime>()))
-        .await
-        .map_err(|e| msg(t!("登录异常：{e}", e = e)))?
-}
-
-#[tauri::command]
-pub async fn xt_login_poll(app: AppHandle, device_code: String) -> AppResult<serde_json::Value> {
-    tauri::async_runtime::spawn_blocking(move || crate::xuntong::login_poll(&app.state::<Runtime>(), &device_code))
-        .await
-        .map_err(|e| msg(t!("登录异常：{e}", e = e)))?
-}
+// ---------- 巡瞳账号 ----------
 
 #[tauri::command]
 pub async fn xt_account(app: AppHandle) -> AppResult<serde_json::Value> {
     tauri::async_runtime::spawn_blocking(move || crate::xuntong::account(&app.state::<Runtime>()))
         .await
         .map_err(|e| msg(t!("读取异常：{e}", e = e)))?
-}
-
-#[tauri::command]
-pub async fn xt_logout(app: AppHandle) -> AppResult<()> {
-    tauri::async_runtime::spawn_blocking(move || crate::xuntong::logout(&app.state::<Runtime>()))
-        .await
-        .map_err(|e| msg(t!("退出异常：{e}", e = e)))?
 }
 
 #[tauri::command]
