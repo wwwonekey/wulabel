@@ -237,9 +237,13 @@ impl Runtime {
             write_log(&file, &line);
             log(line);
         };
-        let r = f(&logf);
+        let mut r = f(&logf);
         if let Err(e) = &r {
             write_log(&file, &format!("ERROR: {e}"));
+            // Windows 上环境里的 python.exe 还被占用时 uv 覆盖不了，报「拒绝访问 (os error 5)」：补一句看得懂的
+            if is_file_locked(&e.to_string()) {
+                r = Err(msg(format!("{e}\n{}", t!("文件被占用：可能还有训练环境的 python.exe 在运行。请关掉 Wulabel（还不行就重启电脑）后再重新安装。"))));
+            }
         }
         *self.installing.lock() = false;
         *self.check_cache.lock() = None;
@@ -271,8 +275,17 @@ impl Runtime {
         m.exists().then_some(m)
     }
 
-    /// 运行 worker 的命令（已设置好 PYTHONPATH 等环境变量）
+    /// 运行 worker 的命令（已设置好 PYTHONPATH 等环境变量）。
+    /// 正在安装训练环境时不启动：Windows 上 python.exe 被占用会让安装失败
     pub fn worker(&self, args: &[&str]) -> AppResult<Command> {
+        if *self.installing.lock() {
+            return Err(msg(t!("正在安装训练环境，装好后再试")));
+        }
+        self.worker_cmd(args)
+    }
+
+    /// 同 worker，但安装中也能用（安装过程自己做环境检查时用）
+    fn worker_cmd(&self, args: &[&str]) -> AppResult<Command> {
         let py = self.python().ok_or_else(|| msg(t!("还没有训练环境，请先到「设置」里安装")))?;
         let mut c = command(py);
         c.arg("-m").arg("xlabel_worker").args(args);
@@ -349,7 +362,7 @@ impl Runtime {
                 }
             }
         }
-        let out = self.worker(&["check"])?.stdin(Stdio::null()).output()?;
+        let out = self.worker_cmd(&["check"])?.stdin(Stdio::null()).output()?;
         let text = String::from_utf8_lossy(&out.stdout);
         let v = text
             .lines()
@@ -1026,6 +1039,12 @@ pub fn detect_gpu() -> Option<Gpu> {
     Some(Gpu { name: parts[0].into(), vram_mb: parts[1].parse().unwrap_or(0), driver, cuda })
 }
 
+/// 安装报错是不是文件被占用（Windows 的「拒绝访问 (os error 5)」，英文系统是 Access is denied）
+fn is_file_locked(err: &str) -> bool {
+    let e = err.to_lowercase();
+    e.contains("os error 5)") || e.contains("拒绝访问") || e.contains("access is denied")
+}
+
 /// 从 nvidia-smi 输出里取 CUDA 版本（兼容 `CUDA Version: 12.8` 和 `-q` 的 `CUDA Version : 12.8`），N/A 等非数字返回 None
 fn cuda_from_smi(text: &str) -> Option<String> {
     let rest = text.split("CUDA Version").nth(1)?;
@@ -1408,6 +1427,28 @@ mod tests {
         assert_eq!(torch_variant(Some(&gpu("12.4"))), "cu118");
         assert_eq!(torch_variant(Some(&gpu("11.4"))), "cpu");
         assert_eq!(torch_variant(Some(&gpu(""))), "cpu");
+    }
+
+    #[test]
+    fn file_locked_error() {
+        let zh = "命令失败（exit code: 2）：error: Failed to create Python executable link\n  Caused by: failed to persist temporary file to C:\\x\\env\\Scripts\\python.exe: 拒绝访问。 (os error 5)";
+        assert!(is_file_locked(zh));
+        assert!(is_file_locked("failed to persist temporary file: Access is denied. (os error 5)"));
+        assert!(!is_file_locked("找不到 Python 3.11 (os error 50)"));
+        assert!(!is_file_locked("下载失败：连接超时"));
+    }
+
+    #[test]
+    fn no_worker_while_installing() {
+        let dir = std::env::temp_dir().join(format!("xlabel-rt-{}", std::process::id()));
+        let rt = Runtime::new(dir.join("cfg"), dir.join("data"), dir.join("worker"));
+        *rt.installing.lock() = true;
+        let e = rt.worker(&["serve"]).unwrap_err().to_string();
+        assert!(e.contains("正在安装训练环境"), "{e}");
+        *rt.installing.lock() = false;
+        // 没装环境时还是原来的提示
+        assert!(!rt.worker(&["serve"]).unwrap_err().to_string().contains("正在安装训练环境"));
+        let _ = fs::remove_dir_all(dir);
     }
 
     #[test]

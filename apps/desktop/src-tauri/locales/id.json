@@ -467,5 +467,9 @@
   "要填接口地址和模型名": "Isi alamat API dan nama model",
   "{name} 没有按要求返回 JSON：{reply}": "{name} tidak menjawab dengan JSON yang diminta: {reply}",
   "AI 平台异常：{e}": "Kesalahan platform AI: {e}",
-  "先到「设置 → 第三方 AI」添加 AI 服务，再在这里选择": "Tambahkan dulu layanan AI di Pengaturan → AI pihak ketiga, lalu pilih di sini"
+  "先到「设置 → 第三方 AI」添加 AI 服务，再在这里选择": "Tambahkan dulu layanan AI di Pengaturan → AI pihak ketiga, lalu pilih di sini",
+  "文件被占用：可能还有训练环境的 python.exe 在运行。请关掉 Wulabel（还不行就重启电脑）后再重新安装。": "File sedang dipakai: mungkin python.exe dari lingkungan pelatihan masih berjalan. Tutup Wulabel (jika belum berhasil, mulai ulang komputer) lalu pasang ulang.",
+  "正在安装训练环境，装好后再试": "Lingkungan pelatihan sedang dipasang. Coba lagi setelah selesai",
+  "正在训练，请先停止训练再安装训练环境": "Pelatihan sedang berjalan. Hentikan pelatihan sebelum memasang lingkungan pelatihan",
+  "正在批量预标注，请等它结束或先停止，再安装训练环境": "Pra-pelabelan massal sedang berjalan. Tunggu sampai selesai atau hentikan, lalu pasang lingkungan pelatihan"
 }
