@@ -3,6 +3,13 @@ import { t } from "./i18n";
 /** 各版本更新内容，更新后第一次打开软件时显示（新版本在前）。发版时在最前面加一条。 */
 export const CHANGELOG: { version: string; items: string[] }[] = [
   {
+    version: "0.6.16",
+    items: [
+      t("AI 辅助新增「AI 平台」：在「设置 → 第三方 AI」填自己的 API Key，接通义千问、豆包、Gemini、OpenAI、本机 Ollama 等大模型，按项目类别和识别规则自动画框，单张按 P、批量预标注都能用。"),
+      t("去掉巡瞳 AI 相关功能（巡瞳自动标注、上传模型、拉取告警图片、巡瞳官方中转）。成员在外网时，协作请用自建中转。"),
+    ],
+  },
+  {
     version: "0.6.15",
     items: [
       t("导出数据集新增 LabelMe 格式（每张图一个同名 json，LabelMe、X-AnyLabeling 能直接打开）；LabelMe 标注的数据集也能直接导入（框、轮廓、关键点）。"),

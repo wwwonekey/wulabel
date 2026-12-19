@@ -53,7 +53,6 @@ import { statusTag } from "../status";
 import AnnotCanvas, { Box, Poly, RectXYWH, Tool } from "../components/AnnotCanvas";
 import AiRulesDrawer from "../components/AiRulesDrawer";
 import { t } from "../i18n";
-import { xuntongEnabled } from "../features";
 import { allReady, readyOf } from "../trainReady";
 import { isPoor, metricNames, rateMetric } from "./Train";
 
@@ -1114,7 +1113,7 @@ export default function Annotate({ project }: { project: ProjectInfo }) {
     }
   };
 
-  // ---------- AI 辅助（我的模型 / 文本提示 / 参考图提示 / AI 平台：第三方大模型、巡瞳 AI）----------
+  // ---------- AI 辅助（我的模型 / 文本提示 / 参考图提示 / AI 平台：第三方大模型）----------
 
   // 文本提示模型的分数普遍比训练出的模型低，单独记一个置信度（默认 0.2）；参考图提示的分数又是另一个范围，也单独记
   const confKey = (src: AiSrc) => (src === "text" ? "textConf" : src === "ref" ? "refConf" : "prelabelConf");
@@ -1158,33 +1157,19 @@ export default function Annotate({ project }: { project: ProjectInfo }) {
       .catch(() => {});
   }, [task]);
 
-  // 切到 AI 平台时拉一次可用的识别方式：设置里填好的第三方 AI + 巡瞳 AI（打开了才查）
+  // 切到 AI 平台时读一次设置里填好的第三方 AI
   useEffect(() => {
     if (aiSrc !== "ai" || aiModels) return;
     let alive = true;
-    (async () => {
-      const llm = await api.llmModels().catch(() => [] as AiModel[]);
-      let xt: AiModel[] = [];
-      let xtErr: string | null = null;
-      if (xuntongEnabled()) {
-        try {
-          xt = await api.aiModels();
-        } catch (e) {
-          xtErr = errText(e);
-        }
-      }
-      if (!alive) return;
-      const ms = [...llm, ...xt];
-      setAiModels(ms);
-      // 第三方能用时，巡瞳没填 Key、连不上都不挡着
-      setAiError(
-        ms.length > 0
-          ? null
-          : t("还没有能用的 AI 服务：到「设置」里填第三方 AI（千问、豆包、Gemini、本机 Ollama 等）或巡瞳 AI 的 API Key") +
-              (xtErr ? `\n${t("巡瞳 AI：")}${xtErr}` : ""),
-      );
-      if (!ms.some((m) => m.code === aiModel)) setAiModel(ms[0]?.code ?? "");
-    })();
+    api
+      .llmModels()
+      .catch(() => [] as AiModel[])
+      .then((ms) => {
+        if (!alive) return;
+        setAiModels(ms);
+        setAiError(ms.length > 0 ? null : t("还没有能用的 AI 服务：到「设置 → 第三方 AI」添加（千问、豆包、Gemini、本机 Ollama 等）"));
+        if (!ms.some((m) => m.code === aiModel)) setAiModel(ms[0]?.code ?? "");
+      });
     return () => {
       alive = false;
     };
@@ -1371,7 +1356,6 @@ export default function Annotate({ project }: { project: ProjectInfo }) {
     if (aiSrc === "model" && modelId == null) return;
     if (aiSrc === "ref" && liveRefs.length === 0) return;
     const what = { model: t("模型"), text: t("文本提示"), ref: t("参考图提示"), ai: t("AI 平台") }[aiSrc];
-    const usingLlm = aiModels?.find((m) => m.code === aiModel)?.provider === "llm";
     modal.confirm({
       title: t("批量预标注（{what}）", { what }),
       content: (
@@ -1379,9 +1363,7 @@ export default function Annotate({ project }: { project: ProjectInfo }) {
           {t("对所有「未标注」且还没有标注的图片运行{what}。预标注的图片仍然算未标注，需要你逐张检查确认后才会用于训练。", { what })}
           {aiSrc === "ai" && (
             <div style={{ marginTop: 8, color: "var(--warn)" }}>
-              {usingLlm
-                ? t("每张图调用一次第三方 AI，费用按服务商的价格算。一张一张发，图多时比较慢，可以随时停下。")
-                : t("巡瞳 AI 每张图计 1 次调用，会消耗你的套餐额度。")}
+              {t("每张图调用一次第三方 AI，费用按服务商的价格算。一张一张发，图多时比较慢，可以随时停下。")}
             </div>
           )}
         </>
@@ -2334,13 +2316,7 @@ export default function Annotate({ project }: { project: ProjectInfo }) {
           <div className="row" style={{ justifyContent: "space-between", marginBottom: 6 }}>
             <h3 style={{ margin: 0 }}>{t("AI 辅助")}</h3>
             {!isCls && (
-              <Tooltip
-                title={
-                  xuntongEnabled()
-                    ? t("告诉 AI 每个类别具体指什么；可以和 AI 聊，它帮你整理规则、在这张图上试识别")
-                    : t("告诉 AI 平台每个类别具体指什么、整体要注意什么")
-                }
-              >
+              <Tooltip title={t("告诉 AI 平台每个类别具体指什么、整体要注意什么")}>
                 <Button size="small" type="link" icon={<MessageOutlined />} style={{ padding: 0 }} onClick={() => setRulesOpen(true)}>
                   {t("识别规则")}
                 </Button>
@@ -2474,15 +2450,7 @@ export default function Annotate({ project }: { project: ProjectInfo }) {
                     setAiModel(v);
                     prefs.set("aiModel", v);
                   }}
-                  options={[
-                    { label: t("第三方 AI"), provider: "llm" },
-                    { label: t("巡瞳 AI"), provider: "xuntong" },
-                  ]
-                    .map((g) => ({
-                      label: g.label,
-                      options: (aiModels ?? []).filter((m) => m.provider === g.provider).map((m) => ({ value: m.code, label: m.name })),
-                    }))
-                    .filter((g) => g.options.length > 0)}
+                  options={(aiModels ?? []).map((m) => ({ value: m.code, label: m.name }))}
                 />
                 <div className="dim" style={{ fontSize: 12, marginBottom: 6 }}>
                   {aiModels?.find((m) => m.code === aiModel)?.description ?? ""}
@@ -2948,9 +2916,7 @@ export default function Annotate({ project }: { project: ProjectInfo }) {
       <AiRulesDrawer
         open={rulesOpen}
         onClose={() => setRulesOpen(false)}
-        imageId={imageId ?? null}
         canEdit={canEditLabels}
-        onApplyPreview={(p) => applyPreds(p, "ai")}
         onSaved={() => loadLabels().catch(() => {})}
       />
 

@@ -5,7 +5,6 @@ import {
   CheckSquareOutlined,
   EyeInvisibleOutlined,
   ClearOutlined,
-  CloudDownloadOutlined,
   HistoryOutlined,
   DatabaseOutlined,
   DownOutlined,
@@ -43,7 +42,6 @@ import {
 import { prefs, useApp, useReview } from "../store";
 import { statusTag } from "../status";
 import { t } from "../i18n";
-import { xuntongEnabled } from "../features";
 import { allReady, readyOf } from "../trainReady";
 import ImageViewer from "../components/ImageViewer";
 import ExportModal from "../components/ExportModal";
@@ -51,7 +49,6 @@ import VersionsModal from "../components/VersionsModal";
 import { PickModal, QualityModal } from "../components/DataTools";
 import CollabModal from "../components/CollabModal";
 import ConvertModal from "../components/ConvertModal";
-import { XuntongPullModal } from "../components/Xuntong";
 import { fmtTime } from "./Train";
 
 const PAGE_SIZE = 120;
@@ -135,7 +132,6 @@ export default function Data({ project }: { project: ProjectInfo }) {
   const [videoSecs, setVideoSecs] = useState<(number | null)[] | null>(null);
   const [videoProgress, setVideoProgress] = useState<VideoProgress | null>(null);
   const [streamOpen, setStreamOpen] = useState(false);
-  const [xtOpen, setXtOpen] = useState(false);
   const [streamUrl, setStreamUrl] = useState(prefs.get("streamUrl", ""));
   const [streamInfo, setStreamInfo] = useState<StreamInfo | null>(null);
   const [probing, setProbing] = useState(false);
@@ -898,13 +894,11 @@ export default function Data({ project }: { project: ProjectInfo }) {
                 { key: "video", icon: <VideoCameraOutlined />, label: t("导入视频（抽帧）") },
                 { key: "stream", icon: <LinkOutlined />, label: t("从视频流抽帧（RTSP / 直播 / 回放）") },
                 { key: "dataset", icon: <DatabaseOutlined />, label: datasetLabel },
-                ...(isClsTask(project.task) || !xuntongEnabled() ? [] : [{ key: "xuntong", icon: <CloudDownloadOutlined />, label: t("从巡瞳 AI 拉取告警图片") }]),
               ],
               onClick: ({ key }) => {
                 if (key === "files") pickFiles();
                 else if (key === "video") pickVideos();
                 else if (key === "stream") setStreamOpen(true);
-                else if (key === "xuntong") setXtOpen(true);
                 else pickDataset();
               },
             }}
@@ -1227,14 +1221,6 @@ export default function Data({ project }: { project: ProjectInfo }) {
       />
 
       <ExportModal project={project} open={showExport} onClose={() => setShowExport(false)} />
-      <XuntongPullModal
-        open={xtOpen}
-        onClose={() => setXtOpen(false)}
-        onDone={() => {
-          load();
-          refreshStats();
-        }}
-      />
       <QualityModal project={project} open={showQuality} onClose={() => setShowQuality(false)} onChanged={load} />
       <PickModal project={project} open={showPick} onClose={() => setShowPick(false)} />
       <ConvertModal project={project} open={showConvert} onClose={() => setShowConvert(false)} />

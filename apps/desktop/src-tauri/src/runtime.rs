@@ -33,12 +33,6 @@ pub struct Settings {
     /// 用户指定的 ffmpeg（视频抽帧用），可以是 ffmpeg.exe 或其所在目录；为空则自动查找/下载
     #[serde(default)]
     pub ffmpeg: Option<String>,
-    /// 巡瞳 AI 平台地址，为空用默认地址（私有化部署时填自己的）
-    #[serde(default)]
-    pub ai_url: Option<String>,
-    /// 巡瞳 AI 的 API Key（只保存在本机设置文件里）
-    #[serde(default)]
-    pub ai_key: Option<String>,
     /// 第三方 AI 服务（OpenAI 兼容接口），Key 也只保存在本机设置文件里
     #[serde(default)]
     pub llm_providers: Vec<crate::llm::LlmProvider>,
@@ -62,8 +56,6 @@ impl Default for Settings {
             mirror_chosen: false,
             env_root: None,
             ffmpeg: None,
-            ai_url: None,
-            ai_key: None,
             llm_providers: Vec::new(),
         }
     }

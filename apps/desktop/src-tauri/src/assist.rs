@@ -360,7 +360,7 @@ pub fn ref_prelabel_all(
     prelabel_loop(p, rt, pr, &ids, conf, "ref", &|chunk| ref_request(&refs, conf, seg, chunk), progress, log)
 }
 
-/// 把框（巡瞳 AI 等给的）用 SAM 转成分割轮廓。boxes：(类别序号, 分数, [x, y, w, h])；返回 RawPred.polys
+/// 把框（AI 平台等给的）用 SAM 转成分割轮廓。boxes：(类别序号, 分数, [x, y, w, h])；返回 RawPred.polys
 pub fn boxes_to_polys(
     p: &Project,
     rt: &Runtime,

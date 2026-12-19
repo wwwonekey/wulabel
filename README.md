@@ -8,7 +8,7 @@
 
 [English](README.en.md) · [官网](https://wulabel.xiaowuiot.com) · [下载](#下载) · [使用教程](https://wulabel.xiaowuiot.com/guide.html) · [版本历史](#版本历史) · [交流群](https://wulabel.xiaowuiot.com/#contact)
 
-[![最新版本](https://img.shields.io/badge/%E6%9C%80%E6%96%B0%E7%89%88%E6%9C%AC-v0.6.15-brightgreen)](https://github.com/xiaowu-iot/wulabel/releases)
+[![最新版本](https://img.shields.io/badge/%E6%9C%80%E6%96%B0%E7%89%88%E6%9C%AC-v0.6.16-brightgreen)](https://github.com/xiaowu-iot/wulabel/releases)
 [![许可证](https://img.shields.io/badge/%E8%AE%B8%E5%8F%AF%E8%AF%81-Apache--2.0-blue)](LICENSE)
 [![平台](https://img.shields.io/badge/%E5%B9%B3%E5%8F%B0-Windows%20%7C%20macOS%20%7C%20Linux-lightgrey)](#下载)
 [![QQ](https://img.shields.io/badge/QQ-177183719-12B7F5?logo=tencentqq&logoColor=white)](#联系作者)
@@ -29,14 +29,14 @@
 
 ## 下载
 
-最新版 **v0.6.15**（Windows 10 / 11 64 位、macOS 11 及以上、Linux x86_64 和 ARM64；Mac 版 Apple 芯片和 Intel 通用）：
+最新版 **v0.6.16**（Windows 10 / 11 64 位、macOS 11 及以上、Linux x86_64 和 ARM64；Mac 版 Apple 芯片和 Intel 通用）：
 
 | 系统 | Gitee 下载（国内推荐） | GitHub 下载 |
 |---|---|---|
-| Windows | [Wulabel_0.6.15_x64-setup.exe](https://gitee.com/xiaowu-iot/wulabel/releases/download/v0.6.15/Wulabel_0.6.15_x64-setup.exe) | [Wulabel_0.6.15_x64-setup.exe](https://github.com/xiaowu-iot/wulabel/releases/download/v0.6.15/Wulabel_0.6.15_x64-setup.exe) |
-| macOS | [Wulabel_0.6.15_universal.dmg](https://gitee.com/xiaowu-iot/wulabel/releases/download/v0.6.15/Wulabel_0.6.15_universal.dmg) | [Wulabel_0.6.15_universal.dmg](https://github.com/xiaowu-iot/wulabel/releases/download/v0.6.15/Wulabel_0.6.15_universal.dmg) |
-| Linux（Ubuntu、Debian、统信 UOS、麒麟等） | [Wulabel_0.6.15_amd64.deb](https://gitee.com/xiaowu-iot/wulabel/releases/download/v0.6.15/Wulabel_0.6.15_amd64.deb) · [Wulabel_0.6.15_amd64.AppImage](https://github.com/xiaowu-iot/wulabel/releases/download/v0.6.15/Wulabel_0.6.15_amd64.AppImage) | [.deb](https://github.com/xiaowu-iot/wulabel/releases/download/v0.6.15/Wulabel_0.6.15_amd64.deb) · [.AppImage](https://github.com/xiaowu-iot/wulabel/releases/download/v0.6.15/Wulabel_0.6.15_amd64.AppImage) |
-| Linux ARM64（飞腾、鲲鹏等） | [Wulabel_0.6.15_arm64.deb](https://gitee.com/xiaowu-iot/wulabel/releases/download/v0.6.15/Wulabel_0.6.15_arm64.deb) · [Wulabel_0.6.15_aarch64.AppImage](https://github.com/xiaowu-iot/wulabel/releases/download/v0.6.15/Wulabel_0.6.15_aarch64.AppImage) | [.deb](https://github.com/xiaowu-iot/wulabel/releases/download/v0.6.15/Wulabel_0.6.15_arm64.deb) · [.AppImage](https://github.com/xiaowu-iot/wulabel/releases/download/v0.6.15/Wulabel_0.6.15_aarch64.AppImage) |
+| Windows | [Wulabel_0.6.16_x64-setup.exe](https://gitee.com/xiaowu-iot/wulabel/releases/download/v0.6.16/Wulabel_0.6.16_x64-setup.exe) | [Wulabel_0.6.16_x64-setup.exe](https://github.com/xiaowu-iot/wulabel/releases/download/v0.6.16/Wulabel_0.6.16_x64-setup.exe) |
+| macOS | [Wulabel_0.6.16_universal.dmg](https://gitee.com/xiaowu-iot/wulabel/releases/download/v0.6.16/Wulabel_0.6.16_universal.dmg) | [Wulabel_0.6.16_universal.dmg](https://github.com/xiaowu-iot/wulabel/releases/download/v0.6.16/Wulabel_0.6.16_universal.dmg) |
+| Linux（Ubuntu、Debian、统信 UOS、麒麟等） | [Wulabel_0.6.16_amd64.deb](https://gitee.com/xiaowu-iot/wulabel/releases/download/v0.6.16/Wulabel_0.6.16_amd64.deb) · [Wulabel_0.6.16_amd64.AppImage](https://github.com/xiaowu-iot/wulabel/releases/download/v0.6.16/Wulabel_0.6.16_amd64.AppImage) | [.deb](https://github.com/xiaowu-iot/wulabel/releases/download/v0.6.16/Wulabel_0.6.16_amd64.deb) · [.AppImage](https://github.com/xiaowu-iot/wulabel/releases/download/v0.6.16/Wulabel_0.6.16_amd64.AppImage) |
+| Linux ARM64（飞腾、鲲鹏等） | [Wulabel_0.6.16_arm64.deb](https://gitee.com/xiaowu-iot/wulabel/releases/download/v0.6.16/Wulabel_0.6.16_arm64.deb) · [Wulabel_0.6.16_aarch64.AppImage](https://github.com/xiaowu-iot/wulabel/releases/download/v0.6.16/Wulabel_0.6.16_aarch64.AppImage) | [.deb](https://github.com/xiaowu-iot/wulabel/releases/download/v0.6.16/Wulabel_0.6.16_arm64.deb) · [.AppImage](https://github.com/xiaowu-iot/wulabel/releases/download/v0.6.16/Wulabel_0.6.16_aarch64.AppImage) |
 
 历史版本：[GitHub Releases](https://github.com/xiaowu-iot/wulabel/releases) · [Gitee 发行版](https://gitee.com/xiaowu-iot/wulabel/releases)（Gitee 上没有 AppImage）
 
@@ -44,21 +44,21 @@
 
 - **Windows**：双击安装。弹出「Windows 已保护你的电脑」时，点「更多信息」→「仍要运行」（安装包还没有代码签名）。
 - **macOS**：打开 .dmg，把 Wulabel 拖进「应用程序」。提示「无法验证开发者」时，在「应用程序」里右键 Wulabel →「打开」；macOS 15 以后到「系统设置 → 隐私与安全性」点「仍要打开」。提示「已损坏」的话，在终端执行 `xattr -cr /Applications/Wulabel.app`。
-- **Linux**：.deb 用 `sudo apt install ./Wulabel_0.6.15_amd64.deb` 安装，装好后在应用菜单里找 Wulabel；也可以用 .AppImage：`chmod +x Wulabel_0.6.15_amd64.AppImage` 后双击运行，不用安装。ARM 电脑（飞腾、鲲鹏）下载文件名带 arm64 / aarch64 的，用法一样。
+- **Linux**：.deb 用 `sudo apt install ./Wulabel_0.6.16_amd64.deb` 安装，装好后在应用菜单里找 Wulabel；也可以用 .AppImage：`chmod +x Wulabel_0.6.16_amd64.AppImage` 后双击运行，不用安装。ARM 电脑（飞腾、鲲鹏）下载文件名带 arm64 / aarch64 的，用法一样。
 - 装好后到「设置」页点「一键安装训练环境」。只标注、不训练可以跳过。
 
 ## 功能一览
 
 - **数据**：导入图片、文件夹，自动去重和摆正方向；视频抽帧，RTSP、HTTP-FLV、HLS（m3u8）、MP4 等直播 / 回放视频流边采边入库；导入 YOLO / COCO / VOC / LabelMe / 分类文件夹数据集（自动识别格式）；划分训练、验证、测试集；图片质量筛查；挑出最值得先标的图；导出时可给人脸、车牌打码
 - **标注**：矩形框、多边形、分类、关键点；1–9 快捷切换类别；撤销重做、复制上一张；视频帧关键帧插值、自动跟踪
-- **AI 辅助**：SAM 点选出轮廓；文本提示自动找目标；参考图提示（在图上框几个示例，自动找出同类，不用写英文）；AI 平台识别：填自己的 API Key 接通义千问、豆包、Gemini、OpenAI、本机 Ollama 等 OpenAI 兼容大模型，或巡瞳 AI（专用模型、按项目类别识别、和 AI 聊识别规则）；自己训练的模型预标注（单张或批量）
+- **AI 辅助**：SAM 点选出轮廓；文本提示自动找目标；参考图提示（在图上框几个示例，自动找出同类，不用写英文）；AI 平台识别：填自己的 API Key 接通义千问、豆包、Gemini、OpenAI、本机 Ollama 等 OpenAI 兼容大模型，按项目类别和识别规则画框；自己训练的模型预标注（单张或批量）
 - **数据体检**：规则检查：极小框、重复框、重复图片、类别不均衡；模型检查：疑似漏标、标错类别、框不准、多余框，一键去改
 - **数据集版本**：把标注存成快照，对比、导出、用某个版本训练、恢复
 - **训练**：检测：YOLOX（Nano / Tiny / S / M / L）、Faster R-CNN、RetinaNet、FCOS、SSDLite；分割：Mask R-CNN；关键点：Keypoint R-CNN；分类：MobileNetV3、EfficientNet、ResNet50；也能直接训 Ultralytics 的 YOLO11、YOLO26、YOLOv8、YOLO12、YOLOv10、YOLOv9、RT-DETR（检测、分割、关键点、分类），可以输入任意模型名或选本地 .pt 接着训，训完自动转 ONNX。数据增强、接着训练、训练对比；导入别处训好的 ONNX 模型（YOLOv5 / v8 / v11、YOLOX、RT-DETR 等，各种任务）做预标注、评估和部署
 - **评估**：mAP、精确率、召回率（分类看准确率、F1）；各类别指标、混淆矩阵、错例浏览；阈值推荐；误报测试；导出交付报告
-- **部署**：接摄像头或视频流实时验证；导出 ONNX、OpenVINO、TensorRT / RKNN 转换包；生成推理服务包（多路拉流、告警规则、Webhook / MQTT 推送）；批量识别一个文件夹的图片和视频，导出表格、按类别分文件夹；实时验证和推理服务包支持检测、分割、关键点、分类模型；上传巡瞳 AI 平台
+- **部署**：接摄像头或视频流实时验证；导出 ONNX、OpenVINO、TensorRT / RKNN 转换包；生成推理服务包（多路拉流、告警规则、Webhook / MQTT 推送）；批量识别一个文件夹的图片和视频，导出表格、按类别分文件夹；实时验证和推理服务包支持检测、分割、关键点、分类模型
 - **团队协作**：实时协作：你的电脑当主机，成员用浏览器登录就能标，局域网或在线都行；角色、分配任务、按张加锁、审核打回、工作量统计、水印。离线分包：分成几个标注包，标完合并回来
-- **设置**：训练环境一键安装、下载源、使用已有 Python 环境、第三方 AI 和巡瞳 AI 的 API Key、检查更新
+- **设置**：训练环境一键安装、下载源、使用已有 Python 环境、第三方 AI 的 API Key、检查更新
 
 已知限制：分割、关键点的评估按目标框计算指标。
 
@@ -66,6 +66,7 @@
 
 | 版本 | 日期 | 主要内容 |
 |---|---|---|
+| [v0.6.16](https://github.com/xiaowu-iot/wulabel/releases/tag/v0.6.16) | 2026-12-19 | AI 辅助新增 AI 平台：填自己的 API Key 接通义千问、豆包、Gemini、OpenAI、本机 Ollama 等大模型，按项目类别和识别规则自动画框；去掉巡瞳 AI 相关功能 |
 | [v0.6.15](https://github.com/xiaowu-iot/wulabel/releases/tag/v0.6.15) | 2026-12-15 | 导出、导入数据集支持 LabelMe 格式（框、轮廓、关键点），LabelMe、X-AnyLabeling 标的数据能直接导入 |
 | [v0.6.14](https://github.com/xiaowu-iot/wulabel/releases/tag/v0.6.14) | 2026-12-15 | AI 辅助新增参考图提示（框几个示例自动找同类）；标注页滚轮上下滚动、Ctrl+滚轮缩放、加滚动条，拼接长图铺满宽度打开，画框靠边自动滚 |
 | [v0.6.13](https://github.com/xiaowu-iot/wulabel/releases/tag/v0.6.13) | 2026-12-11 | 修复部分电脑上部署页导出模型时页面出错（白屏）；YOLOX 预训练权重改从 GitHub 下载 |
@@ -99,7 +100,6 @@
 |---|---|
 | [使用教程](docs/使用教程.md) | 从安装到部署的快速上手（[在线版](https://wulabel.xiaowuiot.com/guide.html)） |
 | [使用教程（详细版）](docs/使用教程-详细版.md) | 每个页面、每个按钮的详细说明 |
-| [巡瞳平台对接接口](docs/巡瞳平台对接接口.md) | 和巡瞳 AI 平台对接用到的接口 |
 | [打包发布](docs/打包发布.md) | 打安装包、自动打包、发布新版本的步骤 |
 | [反馈服务](server/feedback/) | 软件内「反馈」、检查更新、使用统计的服务端，可以自己部署 |
 | [协作中转](relay/README.md) | 在线协作用的中转服务，可以自己部署 |
@@ -138,7 +138,7 @@ GitHub Actions：`release` 推送 `v*` 标签时打 Windows、Mac、Linux（x86_
 apps/desktop/                桌面端（Tauri 2）
 ├─ src/                      React 前端
 │  ├─ pages/                 项目、数据、标注、体检、训练、评估、部署、协作、设置
-│  └─ components/            标注画布、导出、数据集版本、训练对比、巡瞳、反馈等
+│  └─ components/            标注画布、导出、数据集版本、训练对比、反馈等
 └─ src-tauri/src/            Rust 核心
    ├─ project.rs / db.rs     项目、SQLite 表结构与迁移
    ├─ images.rs / video.rs   图片导入、缩略图；视频和视频流抽帧（ffmpeg）
@@ -154,9 +154,8 @@ apps/desktop/                桌面端（Tauri 2）
    ├─ evaltools.rs           导入外部模型、重新评估、误报测试
    ├─ report.rs              交付报告
    ├─ deploy.rs              实时验证、多格式导出、推理服务包
-   ├─ assist.rs / ai.rs      SAM、文本提示；巡瞳 AI 辅助标注
+   ├─ assist.rs / ai.rs      SAM、文本提示、参考图提示；AI 平台辅助标注
    ├─ llm.rs                 第三方 AI（OpenAI 兼容接口）辅助标注
-   ├─ xuntong.rs             巡瞳平台对接（上传模型、拉告警图）
    ├─ share.rs / tunnel.rs   实时协作主机、在线中转连接
    ├─ team.rs / collab.rs    成员、分配、审核；离线分包与合并
    ├─ feedback.rs / update.rs  软件内反馈、检查更新

@@ -33,9 +33,7 @@ import { listen } from "@tauri-apps/api/event";
 import { api, BatchResult, DeployStep, errText, FormatResult, ImportProgress, isClsTask, Label, lastImportIds, ProjectInfo, reviewUrl, RunInfo } from "../api";
 import { prefs, useApp } from "../store";
 import { t } from "../i18n";
-import { xuntongEnabled } from "../features";
 import { rgba } from "../components/AnnotCanvas";
-import { XuntongUpload } from "../components/Xuntong";
 import { bestRunOf, MODELS, rateMetric, runOption } from "./Train";
 
 const stamp = () => {
@@ -994,7 +992,6 @@ function ExportTab({ run, project }: { run: RunInfo; project: ProjectInfo }) {
           ))}
         </div>
       )}
-      {xuntongEnabled() && <XuntongUpload run={run} project={project} />}
     </div>
   );
 }

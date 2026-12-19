@@ -708,7 +708,7 @@ pub async fn predict_image(app: AppHandle, state: State<'_, AppState>, run_id: i
     .map_err(|e| msg(t!("预测异常：{e}", e = e)))?
 }
 
-// ---------- 标注辅助：SAM、文本提示、参考图提示、巡瞳 AI ----------
+// ---------- 标注辅助：SAM、文本提示、参考图提示、AI 平台 ----------
 
 /// 辅助模型准备过程（安装组件、下载模型）的日志推给前端显示
 fn assist_log(app: &AppHandle) -> impl Fn(String) + Sync {
@@ -794,13 +794,6 @@ pub async fn ref_prelabel_all(
     .map_err(|e| msg(t!("预标注异常：{e}", e = e)))?
 }
 
-#[tauri::command]
-pub async fn ai_models(app: AppHandle) -> AppResult<Vec<ai::AiModel>> {
-    tauri::async_runtime::spawn_blocking(move || ai::models(&app.state::<Runtime>()))
-        .await
-        .map_err(|e| msg(t!("读取模型异常：{e}", e = e)))?
-}
-
 /// 设置里填好的第三方 AI（不联网）
 #[tauri::command]
 pub fn llm_models(app: AppHandle) -> Vec<ai::AiModel> {
@@ -823,7 +816,7 @@ pub async fn ai_detect(app: AppHandle, state: State<'_, AppState>, image_id: i64
         ai::detect(&project, &app.state::<Runtime>(), &app.state::<Predictor>(), image_id, &model, conf, &log)
     })
     .await
-    .map_err(|e| msg(t!("巡瞳 AI 异常：{e}", e = e)))?
+    .map_err(|e| msg(t!("AI 平台异常：{e}", e = e)))?
 }
 
 #[tauri::command]
@@ -1719,7 +1712,7 @@ pub async fn team_activity(
     team::activity(&project, limit.min(2000), member_id, with_saves, &name)
 }
 
-// ---------- 巡瞳 AI：识别规则、聊天定规则 ----------
+// ---------- AI 平台：识别规则 ----------
 
 #[tauri::command]
 pub async fn ai_rules(state: State<'_, AppState>) -> AppResult<ai::Rules> {
@@ -1732,125 +1725,29 @@ pub async fn ai_save_rules(
     share: State<'_, Share>,
     instructions: Option<String>,
     classes: Vec<ai::ClassRule>,
-    app: AppHandle,
-) -> AppResult<Option<String>> {
+) -> AppResult<()> {
     let project = state.current()?;
     ai::save_rules(&project, instructions.as_deref(), &classes)?;
     if let Some(h) = share.hub_for(&project) {
         h.labels_changed(&h.host_member(), &t!("更新了识别规则"));
     }
-    sync_if_bound(app, project).await
+    Ok(())
 }
 
-/// 绑定了巡瞳平台规则的项目，改完规则顺手同步；同步失败只提醒，不影响本地保存
-async fn sync_if_bound(app: AppHandle, project: Arc<Project>) -> AppResult<Option<String>> {
-    if ai::rules(&project)?.rule_set.is_empty() {
-        return Ok(None);
-    }
-    let r = tauri::async_runtime::spawn_blocking(move || ai::sync_rules(&project, &app.state::<Runtime>()))
-        .await
-        .map_err(|e| msg(t!("同步异常：{e}", e = e)))?;
-    Ok(r.err().map(|e| t!("规则已保存，但同步到巡瞳平台失败：{e}", e = e)))
-}
-
-/// 把识别规则同步到巡瞳平台（没绑定就新建并绑定），返回平台规则编号
-#[tauri::command]
-pub async fn ai_sync_rules(app: AppHandle, state: State<'_, AppState>) -> AppResult<String> {
-    let project = state.current()?;
-    tauri::async_runtime::spawn_blocking(move || ai::sync_rules(&project, &app.state::<Runtime>()))
-        .await
-        .map_err(|e| msg(t!("同步异常：{e}", e = e)))?
-}
-
-#[tauri::command]
-pub async fn ai_unbind_rules(state: State<'_, AppState>) -> AppResult<()> {
-    ai::unbind_rules(&*state.current()?)
-}
-
-#[tauri::command]
-pub async fn ai_chat_rules(app: AppHandle, state: State<'_, AppState>, messages: Vec<ai::ChatMsg>) -> AppResult<ai::ChatReply> {
-    let project = state.current()?;
-    tauri::async_runtime::spawn_blocking(move || {
-        let log = assist_log(&app);
-        ai::chat_rules(&project, &app.state::<Runtime>(), &app.state::<Predictor>(), &messages, &log)
-    })
-    .await
-    .map_err(|e| msg(t!("聊天异常：{e}", e = e)))?
-}
-
-// ---------- 巡瞳 AI 平台：上传模型、拉告警图片 ----------
-
-#[tauri::command]
-pub async fn xt_upload_model(app: AppHandle, state: State<'_, AppState>, run_id: i64, name: String) -> AppResult<crate::xuntong::UploadResult> {
-    let project = state.current()?;
-    tauri::async_runtime::spawn_blocking(move || {
-        let a = app.clone();
-        let log = move |line: String| {
-            let _ = a.emit("xuntong-log", line);
-        };
-        crate::xuntong::upload_model(&project, &app.state::<Runtime>(), run_id, &name, &log)
-    })
-    .await
-    .map_err(|e| msg(t!("上传异常：{e}", e = e)))?
-}
-
-#[tauri::command]
-pub async fn xt_models(app: AppHandle) -> AppResult<Vec<crate::xuntong::PlatformModel>> {
-    tauri::async_runtime::spawn_blocking(move || crate::xuntong::list_models(&app.state::<Runtime>()))
-        .await
-        .map_err(|e| msg(t!("读取异常：{e}", e = e)))?
-}
-
-#[tauri::command]
-pub async fn xt_pull_alarms(app: AppHandle, state: State<'_, AppState>, options: crate::xuntong::PullOptions) -> AppResult<crate::xuntong::PullResult> {
-    let project = state.current()?;
-    tauri::async_runtime::spawn_blocking(move || {
-        let progress = progress_emitter(app.clone(), "xuntong-progress");
-        let a = app.clone();
-        let log = move |line: String| {
-            let _ = a.emit("xuntong-log", line);
-        };
-        crate::xuntong::pull_alarms(&project, &app.state::<Runtime>(), &app.state::<Predictor>(), &options, &progress, &log)
-    })
-    .await
-    .map_err(|e| msg(t!("拉取异常：{e}", e = e)))?
-}
-
-#[tauri::command]
-pub async fn xt_delete_model(app: AppHandle, id: String) -> AppResult<()> {
-    tauri::async_runtime::spawn_blocking(move || crate::xuntong::delete_model(&app.state::<Runtime>(), &id))
-        .await
-        .map_err(|e| msg(t!("删除异常：{e}", e = e)))?
-}
-
-#[tauri::command]
-pub async fn ai_rule_set_info(app: AppHandle, state: State<'_, AppState>) -> AppResult<serde_json::Value> {
-    let project = state.current()?;
-    tauri::async_runtime::spawn_blocking(move || ai::rule_set_info(&project, &app.state::<Runtime>()))
-        .await
-        .map_err(|e| msg(t!("读取异常：{e}", e = e)))?
-}
-
-#[tauri::command]
-pub async fn ai_rules_platform_enabled(app: AppHandle, state: State<'_, AppState>, enabled: bool) -> AppResult<()> {
-    let project = state.current()?;
-    tauri::async_runtime::spawn_blocking(move || ai::set_platform_enabled(&project, &app.state::<Runtime>(), enabled))
-        .await
-        .map_err(|e| msg(t!("设置异常：{e}", e = e)))?
-}
-
-// ---------- 巡瞳账号 ----------
-
-#[tauri::command]
-pub async fn xt_account(app: AppHandle) -> AppResult<serde_json::Value> {
-    tauri::async_runtime::spawn_blocking(move || crate::xuntong::account(&app.state::<Runtime>()))
-        .await
-        .map_err(|e| msg(t!("读取异常：{e}", e = e)))?
-}
+// ---------- 用系统程序打开网址、文件 ----------
 
 #[tauri::command]
 pub async fn open_url(url: String) -> AppResult<()> {
-    crate::xuntong::open_url(&url)
+    if !(url.starts_with("https://") || url.starts_with("http://")) {
+        return Err(msg(t!("地址不对")));
+    }
+    #[cfg(target_os = "windows")]
+    let r = crate::runtime::command("rundll32").args(["url.dll,FileProtocolHandler", &url]).spawn();
+    #[cfg(target_os = "macos")]
+    let r = std::process::Command::new("open").arg(&url).spawn();
+    #[cfg(not(any(target_os = "windows", target_os = "macos")))]
+    let r = std::process::Command::new("xdg-open").arg(&url).spawn();
+    r.map(|_| ()).map_err(|e| msg(t!("打不开浏览器：{e}", e = e)))
 }
 
 /// 用系统默认程序打开批量识别的结果文件（网页报告、表格），只允许这两种

@@ -7,12 +7,11 @@
 
     pip install aiohttp
     python wulabel_relay.py --port 8095 --secret 你自己定的密钥            # 自建：主机用这个密钥连
-    python wulabel_relay.py --port 8095 --auth xuntong                      # 巡瞳官方中转：主机用巡瞳 API Key 连
 
 外面用 nginx / caddy 加 HTTPS 反向代理到这个端口（要支持 WebSocket），见 README.md。
 
 协议（每条一个 JSON 文本消息）：
-  主机连 /_host?share=<共享编号>，带 Authorization: Bearer <密钥或 API Key>
+  主机连 /_host?share=<共享编号>，带 Authorization: Bearer <密钥>
   中转 → 主机：ready{url} / error{message} / req{id,method,path,headers,body} / ws-open{id,path} / ws-msg{id,data} / ws-close{id}
   主机 → 中转：res{id,status,headers,body} / ws-msg{id,data} / ws-close{id} / ping
   body 是 base64。成员访问 /s/<共享编号>/...
@@ -31,7 +30,7 @@ import re
 import secrets
 import time
 
-from aiohttp import ClientSession, ClientTimeout, WSMsgType, web
+from aiohttp import ClientSession, WSMsgType, web
 
 SHARE_RE = re.compile(r"^[a-z0-9]{6,32}$")
 FORWARD_HEADERS = ("authorization", "content-type", "accept", "if-none-match")
@@ -67,9 +66,8 @@ class Relay:
     def __init__(self, args: argparse.Namespace):
         self.args = args
         self.hosts: dict[str, Host] = {}
-        # 共享编号归属：同一个编号只能被同一个密钥 / API Key 使用，防止被别人顶掉
+        # 共享编号归属：同一个编号只能被同一个密钥使用，防止被别人顶掉
         self.owners: dict[str, str] = {}
-        self.key_cache: dict[str, tuple[bool, float]] = {}
         self.http: ClientSession | None = None
 
     # ---------- 鉴权 ----------
@@ -82,24 +80,7 @@ class Relay:
             return False
         if a.auth == "secret":
             return hmac.compare_digest(token.encode(), a.secret.encode())
-        # 巡瞳：用 API Key 调平台的 /v1/models，能调通就是有效的 Key（缓存 10 分钟）
-        h = hashlib.sha256(token.encode()).hexdigest()
-        ok, exp = self.key_cache.get(h, (False, 0.0))
-        if exp > time.time():
-            return ok
-        try:
-            assert self.http is not None
-            async with self.http.get(
-                a.xuntong_url.rstrip("/") + "/v1/models",
-                headers={"Authorization": f"Bearer {token}"},
-                timeout=ClientTimeout(total=15),
-            ) as r:
-                ok = r.status == 200
-        except Exception as e:  # 平台连不上时不缓存，下次再试
-            log.warning("验证 API Key 失败：%s", e)
-            return False
-        self.key_cache[h] = (ok, time.time() + 600)
-        return ok
+        return False
 
     # ---------- 主机连接 ----------
 
@@ -118,7 +99,7 @@ class Relay:
         auth = request.headers.get("Authorization", "")
         token = auth[7:].strip() if auth.startswith("Bearer ") else ""
         if not await self.check(token):
-            return web.json_response({"message": "密钥或 API Key 不对"}, status=401)
+            return web.json_response({"message": "密钥不对"}, status=401)
         key_hash = hashlib.sha256(token.encode()).hexdigest()[:24]
         owner = self.owners.get(share)
         if owner and owner != key_hash:
@@ -254,11 +235,10 @@ def main() -> None:
     ap = argparse.ArgumentParser(description="Wulabel 协作中转服务")
     ap.add_argument("--host", default="127.0.0.1", help="监听地址（默认只听本机，前面用 nginx 反代）")
     ap.add_argument("--port", type=int, default=8095)
-    ap.add_argument("--auth", choices=["secret", "xuntong", "none"], default="secret", help="主机怎么鉴权")
+    ap.add_argument("--auth", choices=["secret", "none"], default="secret", help="主机怎么鉴权")
     ap.add_argument("--secret", default="", help="--auth secret 时主机要带的密钥")
-    ap.add_argument("--xuntong-url", default="https://xuntongai.com", help="--auth xuntong 时验证 API Key 用的平台地址")
     ap.add_argument("--public-url", default="", help="对外的地址，比如 https://relay.example.com/；不填按请求头推断")
-    ap.add_argument("--max-shares-per-key", type=int, default=3, help="同一个密钥 / API Key 最多同时开几个共享（0 不限）")
+    ap.add_argument("--max-shares-per-key", type=int, default=3, help="同一个密钥最多同时开几个共享（0 不限）")
     ap.add_argument("--max-body-mb", type=int, default=50, help="单个请求最大多少 MB")
     ap.add_argument("--timeout", type=int, default=120, help="等主机响应的超时秒数")
     args = ap.parse_args()

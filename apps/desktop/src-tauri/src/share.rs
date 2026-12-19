@@ -45,14 +45,12 @@ const LOCK_TTL: Duration = Duration::from_secs(90);
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 pub struct ShareOptions {
-    /// lan 只在局域网 / relay 自建中转 / xuntong 巡瞳官方中转
+    /// lan 只在局域网 / relay 自建中转
     pub mode: String,
     pub port: u16,
     /// 自建中转的地址（wss:// 或 https://）和密钥
     pub relay_url: String,
     pub relay_secret: String,
-    /// 巡瞳官方中转地址（默认 https://xuntongai.com/wulabel-relay/）
-    pub xuntong_relay_url: String,
     /// 发起人在协作里显示的名字
     pub host_name: String,
     /// 成员能用 AI 辅助（SAM、模型预标注、文本提示，在主机上算）
@@ -72,7 +70,6 @@ impl Default for ShareOptions {
             port: 8765,
             relay_url: String::new(),
             relay_secret: String::new(),
-            xuntong_relay_url: "https://xuntongai.com/wulabel-relay/".into(),
             host_name: "管理员".into(),
             allow_ai: true,
             watermark: false,
@@ -88,7 +85,14 @@ pub fn load_options(p: &Project) -> ShareOptions {
     team::get_setting(p, OPTIONS_KEY)
         .ok()
         .flatten()
-        .and_then(|s| serde_json::from_str(&s).ok())
+        .and_then(|s| serde_json::from_str::<ShareOptions>(&s).ok())
+        .map(|mut o| {
+            // 以前选过的「巡瞳官方中转」已经去掉，改回局域网
+            if o.mode != "lan" && o.mode != "relay" {
+                o.mode = "lan".into();
+            }
+            o
+        })
         .unwrap_or_default()
 }
 
@@ -199,12 +203,6 @@ impl Share {
             "relay" => {
                 if opts.relay_url.trim().is_empty() {
                     return Err(msg(t!("请填写中转服务器地址")));
-                }
-            }
-            "xuntong" => {
-                let key = app.state::<Runtime>().settings().ai_key.unwrap_or_default();
-                if key.trim().is_empty() {
-                    return Err(msg(t!("用巡瞳官方中转需要巡瞳 AI 的 API Key，请先到「设置 → 巡瞳 AI」填写")));
                 }
             }
             _ => return Err(msg(t!("共享方式不对"))),
@@ -747,25 +745,7 @@ fn call(hub: &Hub, m: &Member, cmd: &str, args: &Value) -> AppResult<Value> {
             let classes: Vec<crate::ai::ClassRule> = arg(args, "classes")?;
             crate::ai::save_rules(p, instructions.as_deref(), &classes)?;
             hub.labels_changed(m, &t!("更新了识别规则"));
-            // 绑定了巡瞳平台规则就顺手同步（用的是发起人的账号）；失败只提醒
-            if !crate::ai::rules(p)?.rule_set.is_empty() {
-                match crate::ai::sync_rules(p, &app.state::<Runtime>()) {
-                    Ok(_) => Value::Null,
-                    Err(e) => json!(t!("规则已保存，但同步到巡瞳平台失败：{e}", e = e)),
-                }
-            } else {
-                Value::Null
-            }
-        }
-        "ai_chat_rules" => {
-            // 用的是发起人的巡瞳额度，跟着「允许 AI 辅助」开关走
-            need_ai(hub)?;
-            let messages: Vec<crate::ai::ChatMsg> = arg(args, "messages")?;
-            for id in messages.iter().filter_map(|x| x.image_id) {
-                team::ensure_access(p, m, id)?;
-            }
-            let r = crate::ai::chat_rules(p, &app.state::<Runtime>(), &app.state::<Predictor>(), &messages, &|_| {})?;
-            serde_json::to_value(r)?
+            Value::Null
         }
         _ => return Err(msg(t!("这个功能只能在发起人的电脑上用"))),
     };

@@ -72,16 +72,15 @@ systemctl enable --now wulabel-relay
 |---|---|---|
 | `--host` | 127.0.0.1 | 监听地址，前面有 nginx 时保持默认 |
 | `--port` | 8095 | 端口 |
-| `--auth` | secret | `secret` 用密钥；`xuntong` 用巡瞳 AI 的 API Key（官方中转用） |
+| `--auth` | secret | `secret` 用密钥；`none` 不鉴权（只在内网测试用） |
 | `--secret` | | 密钥，至少 8 位 |
-| `--xuntong-url` | https://xuntongai.com | `--auth xuntong` 时验证 API Key 的平台地址 |
 | `--public-url` | 按请求头推断 | 对外地址 |
-| `--max-shares-per-key` | 3 | 同一个密钥 / API Key 最多同时开几个共享，0 不限 |
+| `--max-shares-per-key` | 3 | 同一个密钥最多同时开几个共享，0 不限 |
 | `--max-body-mb` | 50 | 单个请求最大 MB |
 | `--timeout` | 120 | 等主机响应的秒数 |
 
 ## 安全
 
-- 主机要带密钥（或有效的巡瞳 API Key）才能连上；同一个共享编号只能被同一个密钥使用，别人顶不掉。
+- 主机要带密钥才能连上；同一个共享编号只能被同一个密钥使用，别人顶不掉。
 - 成员仍然要用发起人给的**名字和密码**登录，中转本身看不到也不保存密码以外的任何数据；HTTPS 由你的 nginx 提供。
 - 标注员只能看到分给自己的图，导出、训练、删除等只能在发起人的电脑上做。

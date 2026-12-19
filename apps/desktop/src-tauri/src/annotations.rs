@@ -200,7 +200,7 @@ pub fn save_predictions(p: &Project, image_id: i64, anns: &[Annotation]) -> AppR
     Ok(true)
 }
 
-/// 已标注、已审核，但标注全是预标注（模型、文本提示、巡瞳 AI）、人一个都没改过的图。
+/// 已标注、已审核，但标注全是预标注（模型、文本提示、参考图提示、AI 平台）、人一个都没改过的图。
 /// 没细看就确认的话，模型会把自己认错的也学进去
 pub fn unedited_prelabels(p: &Project) -> AppResult<Vec<i64>> {
     let conn = p.conn.lock();
@@ -315,7 +315,7 @@ pub struct Label {
     pub train_count: i64,
     /// 英文提示词（文本提示自动标注用），可为空
     pub prompt: String,
-    /// 识别说明（巡瞳 AI 按类别识别时用，告诉 AI 这个类别具体指什么），可为空
+    /// 识别说明（AI 平台识别时用，告诉 AI 这个类别具体指什么），可为空
     pub description: String,
 }
 
